@@ -13,13 +13,13 @@ mod hover;
 mod overlay;
 mod semantic_tokens;
 
-pub use code_actions::*;
-pub use completions::*;
-pub use definitions::*;
-pub use document_colors::*;
-pub use hover::*;
-pub use overlay::*;
-pub use semantic_tokens::*;
+pub(crate) use code_actions::*;
+pub(crate) use completions::*;
+pub(crate) use definitions::*;
+pub(crate) use document_colors::*;
+pub(crate) use hover::*;
+pub(crate) use overlay::*;
+pub(crate) use semantic_tokens::*;
 
 /// Host hook to show a document when following an LSP location
 /// (Go to Definition), modeled after the `window/showDocument` request.
@@ -30,7 +30,7 @@ pub use semantic_tokens::*;
 /// the document (e.g. opened a docs window for a virtual/external URI);
 /// return `false` to fall through to the default handling (`external` URIs
 /// open in the browser, anything else jumps within the current document).
-pub type ShowDocumentHandler =
+pub(crate) type ShowDocumentHandler =
     Rc<dyn Fn(&lsp_types::ShowDocumentParams, &mut Window, &mut App) -> bool>;
 
 /// LSP ServerCapabilities
@@ -162,11 +162,11 @@ mod tests {
 
     #[test]
     fn test_lsp_builder() {
-        let highlighter: Rc<CompletionHighlighter> = Rc::new(highlight_contains);
+        let highlighter: Rc<CompletionHighlighter> = Rc::new(|_, _| vec![0..1]);
         let mut lsp = Lsp::default().with_completion_highlighter(highlighter.clone());
         assert!(Rc::ptr_eq(lsp.completion_highlighter(), &highlighter));
 
-        let replacement: Rc<CompletionHighlighter> = Rc::new(highlight_characters);
+        let replacement: Rc<CompletionHighlighter> = Rc::new(|_, _| Vec::new());
         lsp.set_completion_highlighter(replacement.clone());
         assert!(Rc::ptr_eq(lsp.completion_highlighter(), &replacement));
     }

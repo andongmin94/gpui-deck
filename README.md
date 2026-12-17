@@ -25,8 +25,8 @@ validation. Catalogue coverage alone is not a claim of shadcn/ui-level completen
 From your Rust application, add the library and install the recipe CLI from crates.io.
 
 ```sh
-cargo add gpui-deck@0.0.4
-cargo install gpui-deck-cli --version 0.0.4 --locked
+cargo add gpui-deck@0.0.5
+cargo install gpui-deck-cli --version 0.0.5 --locked
 gpui-deck add button --to src/ui
 ```
 
@@ -39,7 +39,7 @@ Declare `mod ui;` in your app, and use the matching `gpui-pre` and
 Choose Base, Neobrutal or Neumorphism, then adjust the base color, accent, chart
 palette, heading and body fonts, icons and corner radius. Share the URL to reopen
 the same settings. **Get code** gives you a command to create an app that opens
-the same interactive gallery. The library and CLI share release version 0.0.4.
+the same interactive gallery. The library and CLI share release version 0.0.5.
 
 ```sh
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
@@ -156,10 +156,10 @@ and opt-in test observations. Internal editing machinery retained for Input is
 not a separate editor product. Public APIs are still being developed.
 
 The [component exports](https://github.com/andongmin94/gpui-deck/blob/main/crates/base/src/components.rs) define the public control and support
-surface. The [input module](https://github.com/andongmin94/gpui-deck/blob/main/crates/base/src/input/mod.rs) intentionally also exposes
-`EditorState`, display mapping, diagnostics and provider types used by its shared
-engine; its standalone `Editor` renderer is available only to inherited tests.
-`Input` and `Textarea` are the supported rendered text controls. Native test
+surface. The [input module](https://github.com/andongmin94/gpui-deck/blob/main/crates/base/src/input/mod.rs) exports the
+`Input` and `Textarea` controls with their state, search, wrapping and token types.
+The code-editor mode, display mapping, diagnostics and language providers are
+internal to the shared engine and its inherited tests. Native test
 observations require the `test-support` feature. Presentation recipes remain
 consumer-owned `pub(crate)` source. `Theme` configures input colors, cursor blink
 and scrollbars; application palettes own light/dark appearance.
@@ -455,6 +455,13 @@ preference. Upstream changes that depend on removed modules, styling, or GPUI
 Fast were not taken. As upstream main does after v0.10.0 (#4015), Calendar and DatePicker use
 jiff's civil `Date` and `Weekday` instead of Chrono's, which limits Calendar
 dates to years 1 through 9998.
+
+A second selective port follows GPUI Kit after v1.0.0 (upstream main at `2093014c`),
+still on the gpui-pre 0.3.12 snapshot: committing IME composition on blur, whole-word
+Hangul selection, caret placement in regrouped number masks, stale wrapped rows before
+the first layout, first-frame auto-grow height, line breaks pasted into a single-line
+input, CRLF line deletion, unused Undo/Redo and Escape reaching the parent, zero
+fractions in masks, `NaN` progress, and Select's Expand/Collapse accessibility actions.
 
 Software source is licensed under [Apache-2.0](https://github.com/andongmin94/gpui-deck/blob/main/LICENSE-APACHE). The original
 Longbridge copyright and license notices are retained. Dependencies keep their

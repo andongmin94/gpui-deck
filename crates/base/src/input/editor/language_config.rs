@@ -9,13 +9,13 @@ use super::SyntaxContext;
 /// A structural pair, used for indentation and splitting Enter between delimiters.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct BracketPair {
+pub(crate) struct BracketPair {
     pub open: SharedString,
     pub close: SharedString,
 }
 
 impl BracketPair {
-    pub fn new(open: impl Into<SharedString>, close: impl Into<SharedString>) -> Self {
+    pub(crate) fn new(open: impl Into<SharedString>, close: impl Into<SharedString>) -> Self {
         Self {
             open: open.into(),
             close: close.into(),
@@ -27,14 +27,14 @@ impl BracketPair {
 /// Empty delimiters are ignored. Strings support delimiters such as `/*` and `*/`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct AutoClosingPair {
+pub(crate) struct AutoClosingPair {
     pub open: SharedString,
     pub close: SharedString,
     pub not_in: Vec<SyntaxContext>,
 }
 
 impl AutoClosingPair {
-    pub fn new(open: impl Into<SharedString>, close: impl Into<SharedString>) -> Self {
+    pub(crate) fn new(open: impl Into<SharedString>, close: impl Into<SharedString>) -> Self {
         Self {
             open: open.into(),
             close: close.into(),
@@ -42,7 +42,7 @@ impl AutoClosingPair {
         }
     }
 
-    pub fn not_in(mut self, contexts: impl IntoIterator<Item = SyntaxContext>) -> Self {
+    pub(crate) fn not_in(mut self, contexts: impl IntoIterator<Item = SyntaxContext>) -> Self {
         self.not_in = contexts.into_iter().collect();
         self
     }
@@ -54,13 +54,14 @@ impl AutoClosingPair {
 /// after it. This does not reformat existing lines or indentation on paste.
 #[derive(Debug, Clone, Default)]
 #[non_exhaustive]
-pub struct IndentationRules {
+pub(crate) struct IndentationRules {
     pub increase_indent_pattern: Option<Arc<Regex>>,
     pub decrease_indent_pattern: Option<Arc<Regex>>,
 }
 
+#[cfg(test)]
 impl IndentationRules {
-    pub fn new(increase: Regex, decrease: Regex) -> Self {
+    pub(crate) fn new(increase: Regex, decrease: Regex) -> Self {
         Self {
             increase_indent_pattern: Some(Arc::new(increase)),
             decrease_indent_pattern: Some(Arc::new(decrease)),
@@ -77,7 +78,7 @@ impl IndentationRules {
 /// the parser implementation, not in these rules.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
-pub struct LanguageConfig {
+pub(crate) struct LanguageConfig {
     pub brackets: Vec<BracketPair>,
     pub auto_closing_pairs: Option<Vec<AutoClosingPair>>,
     /// Automatic insertion is allowed before these characters, whitespace, or EOF.
@@ -117,19 +118,26 @@ impl Default for LanguageConfig {
 }
 
 impl LanguageConfig {
-    pub fn brackets(mut self, pairs: impl IntoIterator<Item = BracketPair>) -> Self {
+    #[cfg(test)]
+    pub(crate) fn brackets(mut self, pairs: impl IntoIterator<Item = BracketPair>) -> Self {
         self.brackets = pairs.into_iter().collect();
         self
     }
-    pub fn auto_closing_pairs(mut self, pairs: impl IntoIterator<Item = AutoClosingPair>) -> Self {
+    #[cfg(test)]
+    pub(crate) fn auto_closing_pairs(
+        mut self,
+        pairs: impl IntoIterator<Item = AutoClosingPair>,
+    ) -> Self {
         self.auto_closing_pairs = Some(pairs.into_iter().collect());
         self
     }
-    pub fn auto_close_before(mut self, characters: impl Into<SharedString>) -> Self {
+    #[cfg(test)]
+    pub(crate) fn auto_close_before(mut self, characters: impl Into<SharedString>) -> Self {
         self.auto_close_before = characters.into();
         self
     }
-    pub fn indentation_rules(mut self, rules: IndentationRules) -> Self {
+    #[cfg(test)]
+    pub(crate) fn indentation_rules(mut self, rules: IndentationRules) -> Self {
         self.indentation_rules = Some(rules);
         self
     }

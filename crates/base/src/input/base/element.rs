@@ -2,8 +2,8 @@ use crate::input::{DisplayMap, FoldRange, InputExtras as _, InputModeKind, Overv
 use gpui::Corners;
 use gpui::Half;
 use gpui::{
-    AnyElement, App, Bounds, Edges, Element, ElementId, ElementInputHandler, Entity,
-    GlobalElementId,
+    AnyElement, App, AvailableSpace, Bounds, Edges, Element, ElementId, ElementInputHandler,
+    Entity, GlobalElementId,
 };
 use gpui::{
     HighlightStyle, Hitbox, HitboxBehavior, Hsla, InteractiveElement, IntoElement, LayoutId,
@@ -1472,6 +1472,12 @@ impl<M: InputModeKind> TextElement<M> {
         }
 
         (line_number_width, line_number_len)
+    }
+
+    /// The width the text wraps at in a text column `text_width` wide; `None`
+    /// when it doesn't wrap.
+    fn wrap_width(state: &InputBaseState<M>, text_width: Pixels) -> Option<Pixels> {
+        (state.is_multi_line() && state.soft_wrap).then(|| text_width - RIGHT_MARGIN)
     }
 
     /// Layout shaped lines for whitespace indicators (space and tab).
@@ -2989,6 +2995,23 @@ impl<M: InputModeKind> Element for TextElement<M> {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
+        // A new font re-wraps the text at the same width: an auto-growing
+        // field takes the new row count now, before its height is laid out,
+        // rather than from a later frame (a notify raised during paint is
+        // dropped with the frame's dirty flags).
+        if self.state.read(cx).mode.is_auto_grow() {
+            let style = window.text_style();
+            let font = style.font();
+            let text_size = style.font_size.to_pixels(window.rem_size());
+            self.state.update(cx, |state, cx| {
+                let rows = state.display_map.wrap_row_count();
+                state.display_map.set_font(font, text_size, cx);
+                if state.display_map.wrap_row_count() != rows {
+                    state.mode.update_auto_grow(&state.display_map);
+                }
+            });
+        }
+
         let state = self.state.read(cx);
         let line_height = window.line_height();
 
@@ -3010,7 +3033,40 @@ impl<M: InputModeKind> Element for TextElement<M> {
             style.size.height = line_height.into();
         };
 
-        (window.request_layout(style, [], cx), ())
+        if !(state.mode.is_auto_grow() && state.soft_wrap) {
+            return (window.request_layout(style, [], cx), ());
+        }
+        // Auto grow: the rows are only known once the text is wrapped at the
+        // width layout gives the field, which a plain node would first learn
+        // in prepaint, a frame late. Measured, the field wraps at the offered
+        // width and takes its rows in the same layout pass, so it is drawn at
+        // its full height in the first frame it is drawn.
+        let field = self.state.clone();
+        let scale_factor = window.scale_factor();
+        let layout_id = window.request_measured_layout(
+            style,
+            move |known_dimensions, available_space, _, cx| {
+                let width = known_dimensions.width.or(match available_space.width {
+                    AvailableSpace::Definite(width) => Some(width),
+                    _ => None,
+                });
+                let rows = field.update(cx, |state, cx| {
+                    if let Some(width) = width {
+                        state.display_map.ensure_text_prepared(&state.text, cx);
+                        // Auto grow has no gutter to take off the width.
+                        let wrap_width = Self::wrap_width(state, width);
+                        state.display_map.on_layout_changed(wrap_width, cx);
+                        state.mode.update_auto_grow(&state.display_map);
+                    }
+                    state.mode.max_rows().min(state.mode.rows())
+                });
+                size(
+                    width.unwrap_or_default(),
+                    ceil_to_device_pixel(rows * line_height, scale_factor),
+                )
+            },
+        );
+        (layout_id, ())
     }
 
     fn prepaint(
@@ -3049,7 +3105,6 @@ impl<M: InputModeKind> Element for TextElement<M> {
         });
 
         let state = self.state.read(cx);
-        let multi_line = state.is_multi_line();
         let text = state.text.clone();
         let is_empty = text.len() == 0;
         let placeholder = self.placeholder.clone();
@@ -3077,11 +3132,7 @@ impl<M: InputModeKind> Element for TextElement<M> {
             Self::layout_line_numbers(&state, &text, text_size, &text_style, window);
 
         let mut bounds = bounds;
-        let wrap_width = if multi_line && state.soft_wrap {
-            Some(bounds.size.width - line_number_width - RIGHT_MARGIN)
-        } else {
-            None
-        };
+        let wrap_width = Self::wrap_width(state, bounds.size.width - line_number_width);
 
         let wrapping_indent = state.wrapping_indent;
         let wrap_width_changed = state
@@ -4237,6 +4288,122 @@ mod tests {
         assert_eq!(fit_content_height(px(80.), px(60.), 1.2), px(80.));
         // Short content still fills the viewport.
         assert_eq!(fit_content_height(px(10.), px(60.), 1.), px(60.));
+    }
+
+    struct FontSizeHarness(Entity<crate::input::TextareaState>, Pixels);
+
+    impl Render for FontSizeHarness {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().text_size(self.1).child(
+                div()
+                    .w(px(240.))
+                    .child(crate::input::Textarea::new(&self.0)),
+            )
+        }
+    }
+
+    /// A larger font at the same width re-wraps the text into more rows: an
+    /// auto-growing field takes their height without any other redraw.
+    #[gpui::test]
+    fn auto_grow_textarea_follows_rewrap_at_unchanged_width(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let long = "5277e49f-ad10-4d1c-9ce1-0123456789ab-5277e49f-ad10-4d1c-9ce1-0123456789ab";
+        let (view, cx) = cx.add_window_view(move |window, cx| {
+            FontSizeHarness(
+                cx.new(|cx| {
+                    crate::input::TextareaState::new(window, cx)
+                        .auto_grow(1, 20)
+                        .default_value(long)
+                }),
+                px(12.),
+            )
+        });
+        let field = view.read_with(cx, |view, _| view.0.clone());
+        for _ in 0..2 {
+            cx.update(|window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            });
+        }
+        view.update(cx, |view, cx| {
+            view.1 = px(24.);
+            cx.notify();
+        });
+        // Only the event loop and the frames the input itself asks for.
+        cx.run_until_parked();
+        while cx.update(|window, cx| window.simulate_next_frame(cx)) > 0 {
+            cx.run_until_parked();
+        }
+        let (height, line, wrapped) = field.read_with(cx, |f, _| {
+            (
+                f.text_bounds().unwrap().size.height,
+                f.line_height().unwrap(),
+                f.wrap_row_count(),
+            )
+        });
+        assert!(wrapped > 4, "{wrapped} rows");
+        assert!(
+            height >= line * wrapped as f32 - px(0.01),
+            "{height:?} for {wrapped} rows of {line:?}"
+        );
+    }
+
+    struct FirstFrameHarness(Option<Entity<crate::input::TextareaState>>);
+
+    impl Render for FirstFrameHarness {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().child(
+                div().w(px(240.)).children(
+                    self.0
+                        .clone()
+                        .map(|field| crate::input::Textarea::new(&field)),
+                ),
+            )
+        }
+    }
+
+    /// A field added to a window already on screen (a new row, a screen that
+    /// opens) is laid out at its wrapped height in its first frame, so what
+    /// sits below it doesn't move in the next one.
+    #[gpui::test]
+    fn auto_grow_textarea_has_its_wrapped_height_in_the_first_frame(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let long = "5277e49f-ad10-4d1c-9ce1-0123456789ab-5277e49f-ad10-4d1c-9ce1-0123456789ab";
+        let (view, cx) = cx.add_window_view(|_, _| FirstFrameHarness(None));
+        let draw = |cx: &mut VisualTestContext| {
+            cx.update(|window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+            })
+        };
+        draw(cx);
+        // The field arrives in a window already on screen, as a new row does.
+        let field = cx.update(|window, cx| {
+            let field = cx.new(|cx| {
+                crate::input::TextareaState::new(window, cx)
+                    .auto_grow(1, 20)
+                    .default_value(long)
+            });
+            view.update(cx, |view, _| view.0 = Some(field.clone()));
+            field
+        });
+        let mut heights = Vec::new();
+        for _ in 0..2 {
+            draw(cx);
+            heights.push(field.read_with(cx, |f, _| f.text_bounds().unwrap().size.height));
+        }
+        let (line, wrapped) =
+            field.read_with(cx, |f, _| (f.line_height().unwrap(), f.wrap_row_count()));
+        assert!(wrapped > 1, "{wrapped} rows");
+        assert!(
+            heights[0] >= line * wrapped as f32 - px(0.01),
+            "first frame {:?} for {wrapped} rows of {line:?}",
+            heights[0]
+        );
+        assert_eq!(
+            heights[0], heights[1],
+            "the height moved after the first frame"
+        );
     }
 
     #[test]

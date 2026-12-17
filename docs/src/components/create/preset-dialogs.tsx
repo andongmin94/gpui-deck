@@ -261,7 +261,7 @@ export function GetCode({
               <summary className="cursor-pointer py-1 text-fd-muted-foreground">{t.cli}</summary>
               <InstallCommand
                 lang={lang}
-                command="cargo install gpui-deck-cli --version 0.0.4 --locked"
+                command="cargo install gpui-deck-cli --version 0.0.5 --locked"
               />
             </details>
             <details className="mt-2 text-sm">

@@ -144,6 +144,20 @@ mod tests {
     }
 
     #[test]
+    fn test_word_range_at_hangul() {
+        // Syllables, compatibility jamo, and conjoining jamo as in NFD text.
+        let nfd = "\u{1112}\u{1161}\u{11AB}\u{1100}\u{1173}\u{11AF}";
+        let text = format!("GPUI 안녕하세요, ㅋㅋㅋ {nfd}");
+        let rope = Rope::from(text.as_str());
+        for (clicked, expected) in [("녕하", "안녕하세요"), ("ㅋ", "ㅋㅋㅋ"), ("\u{1161}", nfd)]
+        {
+            let offset = text.find(clicked).unwrap();
+            let actual = TextSelector::word_range(&rope, offset).map(|range| &text[range]);
+            assert_eq!(actual, Some(expected), "offset {offset}");
+        }
+    }
+
+    #[test]
     fn test_line_range() {
         let rope = Rope::from("first line\nsecond line\nthird");
         let tests = vec![

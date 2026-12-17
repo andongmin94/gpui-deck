@@ -7,7 +7,7 @@ description: "受控的百分比或不确定进度、无障碍名称和数值范
 
 `Progress::new(id).value(percentage).accessibility_label(...)` 提供一个带名称的、
 非交互式的 ProgressIndicator，数值范围为 0 到 100。超出
-该范围的有限值会被限制到范围内；非有限值属于配置错误。默认值
+该范围的值会被限制到范围内；`NaN` 按 0 处理。默认值
 是已知进度 0%。当进度量未知时，使用 `.indeterminate(true)`；
 这会省略当前数值。
 

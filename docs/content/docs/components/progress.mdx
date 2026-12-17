@@ -6,8 +6,8 @@ description: "Controlled percentage or indeterminate progress, accessible name a
 <ComponentPreview name="progress" height={360} />
 
 `Progress::new(id).value(percentage).accessibility_label(...)` supplies a named,
-non-interactive ProgressIndicator with a numeric range of 0 to 100. Finite values
-outside that range are clamped; non-finite values are configuration errors. The
+non-interactive ProgressIndicator with a numeric range of 0 to 100. Values
+outside that range are clamped, and `NaN` is treated as zero. The
 default is known progress of zero percent. Use `.indeterminate(true)` when the
 amount of progress is unknown; this omits the current numeric value.
 

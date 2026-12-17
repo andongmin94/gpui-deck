@@ -74,9 +74,9 @@ pub trait InputHighlighter {
     }
 }
 
-pub type InputHighlighterFactory = Rc<dyn Fn(&str) -> Option<Box<dyn InputHighlighter>>>;
-pub type SharedHighlightStyleResolver = Arc<dyn HighlightStyleResolver>;
-pub type FoldIconRenderer = Rc<dyn Fn(usize, bool) -> AnyElement>;
+pub(crate) type InputHighlighterFactory = Rc<dyn Fn(&str) -> Option<Box<dyn InputHighlighter>>>;
+pub(crate) type SharedHighlightStyleResolver = Arc<dyn HighlightStyleResolver>;
+pub(crate) type FoldIconRenderer = Rc<dyn Fn(usize, bool) -> AnyElement>;
 
 /// Where in the syntax tree an offset sits, for editing decisions.
 ///
@@ -93,7 +93,7 @@ pub enum SyntaxContext {
 ///
 /// Created per editor by the application's [`super::LanguageProvider`].
 /// Base never imports a parser; implementations live in UI crates or apps.
-pub trait SyntaxContextProvider {
+pub(crate) trait SyntaxContextProvider {
     fn context_at(&self, text: &Rope, offset: usize) -> SyntaxContext;
 }
 

@@ -623,6 +623,8 @@ impl RenderOnce for Select {
                 this.track_focus(&focus.tab_stop(!disabled))
             })
             .when(!disabled, |this| {
+                let expand_state = accessible_state.clone();
+                let collapse_state = accessible_state.clone();
                 this.on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
                     accessible_state.update(cx, |state, cx| {
                         if state.is_open() {
@@ -632,6 +634,17 @@ impl RenderOnce for Select {
                         }
                     });
                 })
+                // Windows offers ExpandCollapse instead of Invoke for a combo box.
+                // Opening an open list or closing a closed one changes nothing.
+                .on_a11y_action(AccessibleAction::Expand, move |_, window, cx| {
+                    expand_state.update(cx, |state, cx| state.open(window, cx));
+                })
+                .on_a11y_action(
+                    AccessibleAction::Collapse,
+                    move |_, window, cx| {
+                        collapse_state.update(cx, |state, cx| state.close(window, cx));
+                    },
+                )
             })
             .on_action(move |_: &SelectUp, window, cx| {
                 up_state.update(cx, |state, cx| state.move_cursor(false, window, cx));
@@ -770,8 +783,8 @@ mod tests {
     use super::*;
     use crate::Root;
     use gpui::{
-        AppContext as _, KeyUpEvent, Keystroke, Modifiers, MouseButton, Render, ScrollDelta,
-        ScrollEvent, TestAppContext, point, size,
+        AppContext as _, Element as _, KeyUpEvent, Keystroke, Modifiers, MouseButton, Render,
+        ScrollDelta, ScrollEvent, TestAppContext, point, size,
     };
 
     struct Harness {
@@ -809,6 +822,30 @@ mod tests {
                 )
             })
         }
+    }
+
+    #[gpui::test]
+    fn assistive_technology_can_expand_and_collapse_an_enabled_select(cx: &mut TestAppContext) {
+        cx.update(crate::init);
+        let cx = cx.add_empty_window();
+        cx.update(|window, cx| {
+            let state = cx.new(|cx| SelectState::new([SelectItem::new("a", "A")], cx));
+            for disabled in [false, true] {
+                state.update(cx, |state, cx| state.set_disabled(disabled, window, cx));
+                let mut node = gpui::accesskit::Node::new(Role::ComboBox);
+                Select::new("select", &state)
+                    .render(window, cx)
+                    .into_element()
+                    .write_a11y_info(&mut node);
+                for action in [
+                    AccessibleAction::Click,
+                    AccessibleAction::Expand,
+                    AccessibleAction::Collapse,
+                ] {
+                    assert_eq!(node.supports_action(action), !disabled, "{action:?}");
+                }
+            }
+        });
     }
 
     #[gpui::test]

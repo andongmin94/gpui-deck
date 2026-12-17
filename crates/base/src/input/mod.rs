@@ -51,7 +51,7 @@ mod kind;
 #[path = "editor/language.rs"]
 mod language;
 #[path = "editor/language_config.rs"]
-pub mod language_config;
+mod language_config;
 #[path = "base/layout.rs"]
 mod layout;
 #[path = "editor/lsp/mod.rs"]
@@ -89,39 +89,38 @@ pub(crate) fn init(cx: &mut App) {
 pub use base::{InputBase, InputContextMenuCapabilities, InputStyles};
 pub use blink_cursor::CursorBlink;
 pub use cursor::Selection;
-pub use decorations::{
-    GutterDecoration, GutterDecorationCollection, OverviewRulerDecoration,
-    OverviewRulerDecorationCollection, OverviewRulerLane, RangeDecoration,
-    RangeDecorationCollection, RangeDecorationStyle, TextDecoration, TextDecorationCollection,
+pub(crate) use decorations::{
+    GutterDecoration, OverviewRulerDecoration, OverviewRulerLane, RangeDecoration,
+    RangeDecorationStyle, TextDecoration,
 };
-pub use diagnostics::{
-    Diagnostic, DiagnosticEntry, DiagnosticRelatedInformation, DiagnosticSet, DiagnosticSeverity,
-    DiagnosticSummary, DiagnosticTag, RelatedInformation,
-};
-pub use display_map::{BufferPoint, DisplayMap, DisplayPoint, FoldRange, WrappingIndent};
+#[cfg(test)]
+pub(crate) use decorations::{GutterDecorationCollection, OverviewRulerDecorationCollection};
+#[cfg(test)]
+pub(crate) use diagnostics::Diagnostic;
+pub(crate) use diagnostics::{DiagnosticEntry, DiagnosticSet, DiagnosticSeverity};
+pub use display_map::WrappingIndent;
+pub(crate) use display_map::{DisplayMap, FoldRange};
 #[cfg(test)]
 pub(crate) use editor::Editor;
-pub use editor::EditorState;
-pub use highlighting::{
-    DiagnosticColors, FoldIconRenderer, HighlightStyleResolver, InputEditorStyle, InputHighlighter,
-    InputHighlighterFactory, SharedHighlightStyleResolver, SyntaxContext, SyntaxContextProvider,
+pub(crate) use editor::EditorState;
+pub use highlighting::InputEditorStyle;
+pub(crate) use highlighting::{
+    DiagnosticColors, HighlightStyleResolver, InputHighlighter, InputHighlighterFactory,
+    SyntaxContext, SyntaxContextProvider,
 };
 pub use indent::TabSize;
 pub use input::{Input, InputState};
-pub use kind::{
-    EditorExtras, EditorMode, InputExtras, InputMode, InputModeKind, MultiLineMode, TextareaMode,
-};
+pub(crate) use kind::{EditorExtras, EditorMode};
+pub use kind::{InputExtras, InputMode, InputModeKind, MultiLineMode, TextareaMode};
 pub(crate) use language::EditorLanguage;
-pub use language::{LanguageProvider, set_language_config, set_language_provider};
+#[cfg(test)]
+pub(crate) use language::{LanguageProvider, set_language_config, set_language_provider};
 pub(crate) use language_config::LanguageConfig;
-pub use language_config::{AutoClosingPair, BracketPair, IndentationRules};
-pub use lsp::{
-    CodeActionItem, CodeActionMenuState, CodeActionProvider, CompletionHighlighter,
-    CompletionMenuOptions, CompletionMenuState, CompletionProvider, DefinitionProvider,
-    DocumentColorProvider, DocumentRangeSemanticTokensProvider, HoverPopoverState, HoverProvider,
-    InputOverlayKind, Lsp, ShowDocumentHandler, highlight_characters, highlight_contains,
-    highlight_prefix,
-};
+#[cfg(test)]
+pub(crate) use language_config::{AutoClosingPair, BracketPair, IndentationRules};
+#[cfg(test)]
+pub(crate) use lsp::CompletionProvider;
+pub(crate) use lsp::{HoverPopoverState, InputOverlayKind, Lsp};
 pub use lsp_types::Position;
 pub use mask_pattern::MaskPattern;
 #[cfg(target_os = "macos")]

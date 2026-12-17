@@ -6,8 +6,8 @@ description: "制御されたパーセンテージまたは不確定の進捗、
 <ComponentPreview name="progress" height={360} />
 
 `Progress::new(id).value(percentage).accessibility_label(...)` は、0 から 100 までの数値範囲を持つ、
-名前付きで操作できない ProgressIndicator を提供します。その範囲外の有限の値は
-範囲内に丸められ、有限でない値は設定エラーです。
+名前付きで操作できない ProgressIndicator を提供します。その範囲外の値は
+範囲内に丸められ、`NaN` は 0 として扱われます。
 デフォルトは 0 パーセントの既知の進捗です。進捗の量が不明な場合は `.indeterminate(true)` を使用します。
 これにより現在の数値は省略されます。
 

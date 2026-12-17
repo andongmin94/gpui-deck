@@ -7,12 +7,13 @@ use gpui::SharedString;
 use ropey::Rope;
 use sum_tree::{Bias, SeekTarget, SumTree};
 
-use crate::input::{Position, RopeExt as _};
+use crate::input::Position;
+#[cfg(test)]
+use crate::input::RopeExt as _;
 
-pub type DiagnosticRelatedInformation = lsp_types::DiagnosticRelatedInformation;
+pub(crate) type DiagnosticRelatedInformation = lsp_types::DiagnosticRelatedInformation;
 pub(super) type CodeDescription = lsp_types::CodeDescription;
-pub type RelatedInformation = lsp_types::DiagnosticRelatedInformation;
-pub type DiagnosticTag = lsp_types::DiagnosticTag;
+pub(crate) type DiagnosticTag = lsp_types::DiagnosticTag;
 
 #[derive(Debug, Eq, PartialEq, Clone, Default)]
 pub struct Diagnostic {
@@ -183,25 +184,26 @@ impl SeekTarget<'_, DiagnosticSummary, DiagnosticSummary> for usize {
 }
 
 #[derive(Debug, Clone)]
-pub struct DiagnosticSet {
+pub(crate) struct DiagnosticSet {
     text: Rope,
     diagnostics: SumTree<DiagnosticEntry>,
 }
 
 impl DiagnosticSet {
-    pub fn new(text: &Rope) -> Self {
+    pub(crate) fn new(text: &Rope) -> Self {
         Self {
             text: text.clone(),
             diagnostics: SumTree::new(&()),
         }
     }
 
-    pub fn reset(&mut self, text: &Rope) {
+    pub(crate) fn reset(&mut self, text: &Rope) {
         self.text = text.clone();
         self.clear();
     }
 
-    pub fn push(&mut self, diagnostic: impl Into<Diagnostic>) {
+    #[cfg(test)]
+    pub(crate) fn push(&mut self, diagnostic: impl Into<Diagnostic>) {
         let diagnostic = diagnostic.into();
         let start = self.text.position_to_offset(&diagnostic.range.start);
         let end = self.text.position_to_offset(&diagnostic.range.end);
@@ -215,29 +217,16 @@ impl DiagnosticSet {
         );
     }
 
-    pub fn extend<D, I>(&mut self, diagnostics: D)
-    where
-        D: IntoIterator<Item = I>,
-        I: Into<Diagnostic>,
-    {
-        for diagnostic in diagnostics {
-            self.push(diagnostic.into());
-        }
-    }
-
-    pub fn len(&self) -> usize {
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
         self.diagnostics.summary().count
     }
 
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.diagnostics = SumTree::new(&());
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.diagnostics.is_empty()
-    }
-
-    pub fn range(&self, range: Range<usize>) -> impl Iterator<Item = &DiagnosticEntry> {
+    pub(crate) fn range(&self, range: Range<usize>) -> impl Iterator<Item = &DiagnosticEntry> {
         let mut cursor = self.diagnostics.cursor::<DiagnosticSummary>(&());
         cursor.seek(&range.start, Bias::Left);
         std::iter::from_fn(move || {
@@ -251,12 +240,12 @@ impl DiagnosticSet {
         })
     }
 
-    pub fn for_offset(&self, offset: usize) -> Option<&DiagnosticEntry> {
+    pub(crate) fn for_offset(&self, offset: usize) -> Option<&DiagnosticEntry> {
         self.range(offset..offset + 1).next()
     }
 
     #[allow(unused)]
-    pub fn iter(&self) -> impl Iterator<Item = &DiagnosticEntry> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &DiagnosticEntry> {
         self.diagnostics.iter()
     }
 }

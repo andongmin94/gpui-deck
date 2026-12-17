@@ -43,7 +43,7 @@ pub struct InputMode;
 /// Ordinary multi-line text: the mode of [`crate::input::TextareaState`].
 pub struct TextareaMode;
 
-/// Source code, with language features: the mode of [`crate::input::EditorState`].
+/// Source code, with language features: the internal code-editor mode.
 pub struct EditorMode;
 
 mod sealed {
@@ -55,7 +55,7 @@ impl sealed::Sealed for TextareaMode {}
 impl sealed::Sealed for EditorMode {}
 
 /// The modes whose layout spans more than one line: [`TextareaMode`] and
-/// [`EditorMode`].
+/// the internal code-editor mode.
 ///
 /// Soft wrap, wrapping indent and the search session are meaningless in a
 /// single-line field, but shared by the two multi-line modes. Bounding an

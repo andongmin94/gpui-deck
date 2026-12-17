@@ -1,7 +1,7 @@
 /// DisplayMap: Public facade for Editor/Input display mapping.
 ///
 /// This combines WrapMap and FoldMap to provide a unified API:
-/// - BufferPoint ↔ DisplayPoint conversion
+/// - Buffer line ↔ display row conversion
 /// - Fold management (candidates, toggle, query)
 /// - Automatic projection updates on text/layout changes
 use std::ops::Range;
@@ -14,9 +14,7 @@ use super::folding::FoldRange;
 pub use super::text_wrapper::WrappingIndent;
 use super::text_wrapper::{LineItem, WrapDisplayPoint};
 use super::wrap_map::WrapMap;
-use super::{BufferPoint, DisplayPoint};
 use crate::input::Point as TreeSitterPoint;
-use crate::input::display_map::WrapPoint;
 use crate::input::rope_ext::RopeExt as _;
 
 /// DisplayMap is the main interface for Editor/Input coordinate mapping.
@@ -24,15 +22,13 @@ use crate::input::rope_ext::RopeExt as _;
 /// It manages the two-layer projection:
 /// 1. Buffer → Wrap (soft-wrapping)
 /// 2. Wrap → Display (folding)
-///
-/// Editor/Input only needs to work with BufferPoint and DisplayPoint.
-pub struct DisplayMap {
+pub(crate) struct DisplayMap {
     wrap_map: WrapMap,
     fold_map: FoldMap,
 }
 
 impl DisplayMap {
-    pub fn new(font: Font, font_size: Pixels, wrap_width: Option<Pixels>) -> Self {
+    pub(crate) fn new(font: Font, font_size: Pixels, wrap_width: Option<Pixels>) -> Self {
         Self {
             wrap_map: WrapMap::new(font, font_size, wrap_width),
             fold_map: FoldMap::new(),
@@ -41,39 +37,14 @@ impl DisplayMap {
 
     // ==================== Core Coordinate Mapping ====================
 
-    /// Convert buffer position to display position
-    pub fn buffer_pos_to_display_pos(&self, pos: BufferPoint) -> DisplayPoint {
-        // Buffer → Wrap
-        let wrap_pos = self.wrap_map.buffer_pos_to_wrap_pos(pos);
-
-        // Wrap → Display
-        if let Some(display_row) = self.fold_map.wrap_row_to_display_row(wrap_pos.row) {
-            DisplayPoint::new(display_row, wrap_pos.col)
-        } else {
-            // Cursor is in a folded region, find nearest visible row
-            let display_row = self.fold_map.nearest_visible_display_row(wrap_pos.row);
-            DisplayPoint::new(display_row, 0) // Column 0 at fold boundary
-        }
-    }
-
-    /// Convert display position to buffer position
-    pub fn display_pos_to_buffer_pos(&self, pos: DisplayPoint) -> BufferPoint {
-        // Display → Wrap
-        let wrap_row = self.fold_map.display_row_to_wrap_row(pos.row).unwrap_or(0);
-
-        // Wrap → Buffer
-        let wrap_pos = WrapPoint::new(wrap_row, pos.col);
-        self.wrap_map.wrap_pos_to_buffer_pos(wrap_pos)
-    }
-
     /// Get total number of visible display rows
     #[inline]
-    pub fn display_row_count(&self) -> usize {
+    pub(crate) fn display_row_count(&self) -> usize {
         self.fold_map.display_row_count()
     }
 
     /// Get the buffer line for a given display row
-    pub fn display_row_to_buffer_line(&self, display_row: usize) -> usize {
+    pub(crate) fn display_row_to_buffer_line(&self, display_row: usize) -> usize {
         // Display → Wrap
         let wrap_row = self
             .fold_map
@@ -86,7 +57,7 @@ impl DisplayMap {
 
     /// Get the display row range for a buffer line: [start, end)
     /// Returns None if the buffer line is completely hidden
-    pub fn buffer_line_to_display_row_range(&self, line: usize) -> Option<Range<usize>> {
+    pub(crate) fn buffer_line_to_display_row_range(&self, line: usize) -> Option<Range<usize>> {
         // Buffer line → Wrap row range
         let wrap_row_range = self.wrap_map.buffer_line_to_wrap_row_range(line);
 
@@ -112,13 +83,13 @@ impl DisplayMap {
 
     /// Check if a buffer line is completely hidden
     #[inline]
-    pub fn is_buffer_line_hidden(&self, line: usize) -> bool {
+    pub(crate) fn is_buffer_line_hidden(&self, line: usize) -> bool {
         self.buffer_line_to_display_row_range(line).is_none()
     }
 
     /// First display row of a buffer line. If the line is fully folded, returns the
     /// nearest visible display row.
-    pub fn buffer_line_to_display_row(&self, line: usize) -> usize {
+    pub(crate) fn buffer_line_to_display_row(&self, line: usize) -> usize {
         match self.buffer_line_to_display_row_range(line) {
             Some(range) => range.start,
             None => {
@@ -129,43 +100,43 @@ impl DisplayMap {
     }
 
     /// Set fold candidates (from tree-sitter/LSP)
-    pub fn set_fold_candidates(&mut self, candidates: Vec<FoldRange>) {
+    pub(crate) fn set_fold_candidates(&mut self, candidates: Vec<FoldRange>) {
         self.fold_map.set_candidates(candidates);
         self.rebuild_fold_projection();
     }
 
     /// Set a fold at the given start_line (must be in candidates)
-    pub fn set_folded(&mut self, start_line: usize, folded: bool) {
+    pub(crate) fn set_folded(&mut self, start_line: usize, folded: bool) {
         self.fold_map.set_folded(start_line, folded);
         self.rebuild_fold_projection();
     }
 
     /// Toggle fold at the given start_line
-    pub fn toggle_fold(&mut self, start_line: usize) {
+    pub(crate) fn toggle_fold(&mut self, start_line: usize) {
         self.fold_map.toggle_fold(start_line);
         self.rebuild_fold_projection();
     }
 
     /// Check if a line is currently folded
     #[inline]
-    pub fn is_folded_at(&self, start_line: usize) -> bool {
+    pub(crate) fn is_folded_at(&self, start_line: usize) -> bool {
         self.fold_map.is_folded_at(start_line)
     }
 
     /// Check if a line is a fold candidate
     #[inline]
-    pub fn is_fold_candidate(&self, start_line: usize) -> bool {
+    pub(crate) fn is_fold_candidate(&self, start_line: usize) -> bool {
         self.fold_map.is_fold_candidate(start_line)
     }
 
     /// Get all currently folded ranges
     #[inline]
-    pub fn folded_ranges(&self) -> &[FoldRange] {
+    pub(crate) fn folded_ranges(&self) -> &[FoldRange] {
         self.fold_map.folded_ranges()
     }
 
     /// Clear all folds
-    pub fn clear_folds(&mut self) {
+    pub(crate) fn clear_folds(&mut self) {
         self.fold_map.clear_folds();
         self.rebuild_fold_projection();
     }
@@ -176,7 +147,12 @@ impl DisplayMap {
     ///
     /// Must be called with the OLD text (before replacement) and the edit range/new_text
     /// so we can compute which old lines were affected.
-    pub fn adjust_folds_for_edit(&mut self, old_text: &Rope, range: &Range<usize>, new_text: &str) {
+    pub(crate) fn adjust_folds_for_edit(
+        &mut self,
+        old_text: &Rope,
+        range: &Range<usize>,
+        new_text: &str,
+    ) {
         if self.fold_map.folded_ranges().is_empty() && self.fold_map.fold_candidates().is_empty() {
             return;
         }
@@ -196,7 +172,7 @@ impl DisplayMap {
     ///
     /// Extracts new fold candidates only within the edited byte range
     /// and merges them with existing (already adjusted) candidates.
-    pub fn update_fold_candidates_for_edit(
+    pub(crate) fn update_fold_candidates_for_edit(
         &mut self,
         extract_fold_ranges: impl FnOnce(Range<usize>, &Rope) -> Vec<FoldRange>,
         edit_byte_range: Range<usize>,
@@ -213,7 +189,7 @@ impl DisplayMap {
     }
 
     /// Update text (incremental or full)
-    pub fn on_text_changed(
+    pub(crate) fn on_text_changed(
         &mut self,
         changed_text: &Rope,
         range: &Range<usize>,
@@ -235,13 +211,13 @@ impl DisplayMap {
         self.rebuild_fold_projection();
     }
 
-    pub fn on_layout_changed(&mut self, wrap_width: Option<Pixels>, cx: &mut App) {
+    pub(crate) fn on_layout_changed(&mut self, wrap_width: Option<Pixels>, cx: &mut App) {
         self.wrap_map.on_layout_changed(wrap_width, cx);
         self.rebuild_fold_projection();
     }
 
     /// Set the wrapping indent for continuation lines.
-    pub fn set_wrapping_indent(&mut self, wrapping_indent: WrappingIndent, cx: &mut App) {
+    pub(crate) fn set_wrapping_indent(&mut self, wrapping_indent: WrappingIndent, cx: &mut App) {
         self.wrap_map.set_wrapping_indent(wrapping_indent, cx);
         self.rebuild_fold_projection();
     }
@@ -254,23 +230,17 @@ impl DisplayMap {
     }
 
     /// Set font parameters
-    pub fn set_font(&mut self, font: Font, font_size: Pixels, cx: &mut App) {
+    pub(crate) fn set_font(&mut self, font: Font, font_size: Pixels, cx: &mut App) {
         self.wrap_map.set_font(font, font_size, cx);
         self.rebuild_fold_projection();
     }
 
     /// Ensure text is prepared (initializes wrapper if needed)
-    pub fn ensure_text_prepared(&mut self, text: &Rope, cx: &mut App) {
+    pub(crate) fn ensure_text_prepared(&mut self, text: &Rope, cx: &mut App) {
         let did_initialize = self.wrap_map.ensure_text_prepared(text, cx);
         if did_initialize {
             self.rebuild_fold_projection();
         }
-    }
-
-    /// Initialize with text
-    pub fn set_text(&mut self, text: &Rope, cx: &mut App) {
-        self.wrap_map.set_text(text, cx);
-        self.rebuild_fold_projection();
     }
 
     // ==================== Internal Helpers ====================
@@ -331,19 +301,19 @@ impl DisplayMap {
     /// Convert a wrap row to a display row (skipping folded rows).
     /// Returns None if the wrap row is folded.
     #[inline]
-    pub fn wrap_row_to_display_row(&self, wrap_row: usize) -> Option<usize> {
+    pub(crate) fn wrap_row_to_display_row(&self, wrap_row: usize) -> Option<usize> {
         self.fold_map.wrap_row_to_display_row(wrap_row)
     }
 
     /// Find the nearest visible display row for a given wrap row.
     #[inline]
-    pub fn nearest_visible_display_row(&self, wrap_row: usize) -> usize {
+    pub(crate) fn nearest_visible_display_row(&self, wrap_row: usize) -> usize {
         self.fold_map.nearest_visible_display_row(wrap_row)
     }
 
     /// Convert a display row to a wrap row.
     #[inline]
-    pub fn display_row_to_wrap_row(&self, display_row: usize) -> Option<usize> {
+    pub(crate) fn display_row_to_wrap_row(&self, display_row: usize) -> Option<usize> {
         self.fold_map.display_row_to_wrap_row(display_row)
     }
 
@@ -371,28 +341,22 @@ impl DisplayMap {
         self.wrap_map.line(row)
     }
 
-    /// Get the rope text
-    #[inline]
-    pub fn text(&self) -> &Rope {
-        self.wrap_map.text()
-    }
-
     /// Calculate how many wrap rows of a buffer line are visible (not folded)
     #[inline]
-    pub fn visible_wrap_row_count_for_buffer_line(&self, line: usize) -> usize {
+    pub(crate) fn visible_wrap_row_count_for_buffer_line(&self, line: usize) -> usize {
         self.wrap_map
             .visible_wrap_row_count_for_line(line, &self.fold_map)
     }
 
     /// Get the wrap row count (before folding)
     #[inline]
-    pub fn wrap_row_count(&self) -> usize {
+    pub(crate) fn wrap_row_count(&self) -> usize {
         self.wrap_map.wrap_row_count()
     }
 
     /// Get the buffer line count (logical lines)
     #[inline]
-    pub fn buffer_line_count(&self) -> usize {
+    pub(crate) fn buffer_line_count(&self) -> usize {
         self.wrap_map.buffer_line_count()
     }
 }

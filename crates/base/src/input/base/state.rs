@@ -23,8 +23,8 @@ use sum_tree::Bias;
 use unicode_segmentation::*;
 
 use super::{
-    DiagnosticSet, DisplayMap, InputContextMenuCapabilities, InputEditorStyle,
-    InputHighlighterFactory, MASK_CHAR, MaskPattern, NativeMenu, WrappingIndent,
+    DisplayMap, InputContextMenuCapabilities, InputEditorStyle, MASK_CHAR, MaskPattern, NativeMenu,
+    WrappingIndent,
     blink_cursor::BlinkCursor,
     change::Change,
     cursor::{CursorSelection, Selections},
@@ -427,7 +427,7 @@ impl PrepaintCaretGeometry {
 }
 
 /// The shared text-editing engine behind [`crate::input::InputState`],
-/// [`crate::input::TextareaState`] and [`crate::input::EditorState`].
+/// [`crate::input::TextareaState`] and the internal code-editor state.
 ///
 /// `M` is the mode marker: it carries no data and only decides which methods
 /// exist, so an ordinary input cannot reach the editor's language features.
@@ -820,22 +820,22 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.last_bounds
     }
 
-    /// The cached display map for querying wrapped rows and display positions.
+    /// The number of visual rows the text occupies after soft wrapping.
     ///
     /// Reading this does not prepare text or force layout. Before the first
-    /// layout, [`DisplayMap::wrap_row_count`] can be zero; prepared empty text
+    /// layout, the count can be zero; prepared empty text
     /// has one row. The count describes content, independent of minimum rows,
     /// auto-grow limits and viewport height.
     ///
     /// Text edits use the cached wrapping parameters. Layout refreshes the
     /// cache after width or font changes; consume that count on a subsequent
     /// render, or use [`Self::prewrap`] to prepare it before the first layout.
-    pub fn display_map(&self) -> &DisplayMap {
-        &self.display_map
+    pub fn wrap_row_count(&self) -> usize {
+        self.display_map.wrap_row_count()
     }
 
     /// Wrap the text for `font`, `font_size` and `width` before the first
-    /// layout, so that [`DisplayMap::wrap_row_count`] is known on the first frame.
+    /// layout, so that [`Self::wrap_row_count`] is known on the first frame.
     ///
     /// Call it after setting the value and the wrapping indent. `width` is the
     /// width of the input's text area: its width less its padding, and less
@@ -865,7 +865,8 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.display_map.ensure_text_prepared(&self.text, cx);
     }
 
-    pub fn diagnostic_popover(&self) -> Option<Rc<crate::input::DiagnosticEntry>> {
+    #[cfg(test)]
+    pub(crate) fn diagnostic_popover(&self) -> Option<Rc<crate::input::DiagnosticEntry>> {
         self.diagnostic_popover.clone()
     }
 
@@ -1142,7 +1143,8 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     /// Set highlighter language for for [`LayoutMode::CodeEditor`] mode.
-    pub fn set_highlighter(
+    #[cfg(test)]
+    pub(crate) fn set_highlighter(
         &mut self,
         new_language: impl Into<SharedString>,
         cx: &mut Context<Self>,
@@ -1172,20 +1174,16 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     /// Install the parser/highlighter adapter used by code-editor mode.
-    pub fn set_highlighter_factory(
+    #[cfg(test)]
+    pub(crate) fn set_highlighter_factory(
         &mut self,
-        factory: InputHighlighterFactory,
+        factory: crate::input::InputHighlighterFactory,
         cx: &mut Context<Self>,
     ) {
         self.mode.set_highlighter_factory(factory);
         self._pending_update = true;
         self.token_layout_cache = None;
         cx.notify();
-    }
-
-    /// Install a default adapter without replacing an application-provided one.
-    pub fn ensure_highlighter_factory(&mut self, factory: InputHighlighterFactory) {
-        self.mode.ensure_highlighter_factory(factory);
     }
 
     pub fn set_editor_style(&mut self, style: InputEditorStyle) {
@@ -1244,7 +1242,8 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.scrollbar_renderer = renderer;
     }
 
-    pub fn apply_highlighter_fold_candidates(
+    #[cfg(test)]
+    pub(crate) fn apply_highlighter_fold_candidates(
         &mut self,
         candidates: Vec<crate::input::FoldRange>,
         cx: &mut Context<Self>,
@@ -1256,12 +1255,8 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     #[inline]
-    pub fn diagnostics(&self) -> Option<&DiagnosticSet> {
-        self.mode.diagnostics()
-    }
-
-    #[inline]
-    pub fn diagnostics_mut(&mut self) -> Option<&mut DiagnosticSet> {
+    #[cfg(test)]
+    pub(crate) fn diagnostics_mut(&mut self) -> Option<&mut crate::input::DiagnosticSet> {
         self.mode.diagnostics_mut()
     }
 
@@ -2354,7 +2349,8 @@ impl<M: InputModeKind> InputBaseState<M> {
             |s, offset| {
                 let mut start = s.start_of_line_at(offset, s.line_end_affinity_at(offset));
                 if start == offset {
-                    start = start.saturating_sub(1);
+                    // Keep a CRLF line break whole: take both of its bytes.
+                    start = s.cursor_boundary(start.saturating_sub(1), Bias::Left);
                 }
                 start..offset
             },
@@ -2374,8 +2370,22 @@ impl<M: InputModeKind> InputBaseState<M> {
             EditIntent::Atomic,
             |s, offset| {
                 let mut end = s.end_of_line_at(offset, s.line_end_affinity_at(offset));
+                // A CRLF line ends after its `\r`. Stop before the pair so a
+                // delete at the line edge takes the whole break, not half.
+                if end > offset
+                    && s.text.char_at(end) == Some('\n')
+                    && s.text.char_at(end - 1) == Some('\r')
+                {
+                    end -= 1;
+                }
                 if end == offset {
-                    end = (end + 1).clamp(0, s.text.len());
+                    end = if s.text.char_at(offset) == Some('\r')
+                        && s.text.char_at(offset + 1) == Some('\n')
+                    {
+                        offset + 2
+                    } else {
+                        (offset + 1).min(s.text.len())
+                    };
                 }
                 offset..end
             },
@@ -2605,7 +2615,7 @@ impl<M: InputModeKind> InputBaseState<M> {
 
         // Android delivers its back button as escape, and back leaves a field's
         // text alone: it closes what is open or navigates.
-        if self.clean_on_escape && !cfg!(target_os = "android") {
+        if self.clean_on_escape && !cfg!(target_os = "android") && self.text.len() > 0 {
             return self.clean(window, cx);
         }
 
@@ -3337,10 +3347,10 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     /// Inserts the clipboard text the way `Paste` does: one atomic edit,
-    /// newlines dropped on a single-line input, one line per selection when
-    /// the counts match on a multi-line one. A clipboard without text (an
-    /// image, say) is left alone rather than replacing the selection with
-    /// nothing.
+    /// line breaks pasted as spaces on a single-line input, one line per
+    /// selection when the counts match on a multi-line one. A clipboard
+    /// without text (an image, say) is left alone rather than replacing the
+    /// selection with nothing.
     fn insert_clipboard(
         &mut self,
         clipboard: ClipboardItem,
@@ -3354,6 +3364,14 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.undo_manager.set_pending_intent(EditIntent::Atomic);
 
         if !self.is_multi_line() {
+            // Each line break in pasted text becomes one space, as browsers do
+            // for a one-line field, so `12\n34` stays two words. A number field
+            // keeps dropping them in `normalize_input`: a space is not a digit.
+            let new_text = if matches!(self.mask_pattern, MaskPattern::Number { .. }) {
+                new_text
+            } else {
+                new_text.replace("\r\n", " ").replace(['\r', '\n'], " ")
+            };
             self.replace_text_in_range_silent(None, &new_text, window, cx);
             return;
         }
@@ -3493,6 +3511,7 @@ impl<M: InputModeKind> InputBaseState<M> {
 
     fn replay_history(&mut self, undo: bool, window: &mut Window, cx: &mut Context<Self>) {
         if !self.is_editable() {
+            cx.propagate();
             return;
         }
         let replay = if undo {
@@ -3501,6 +3520,8 @@ impl<M: InputModeKind> InputBaseState<M> {
             self.undo_manager.redo()
         };
         let Some(replay) = replay else {
+            // Nothing to replay: let an enclosing view handle the action.
+            cx.propagate();
             return;
         };
         let token_aware = self.inline_tokens.is_some()
@@ -4100,6 +4121,14 @@ impl<M: InputModeKind> InputBaseState<M> {
     fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.cancel_mouse_gesture(cx);
         self.revealed_viewport = None;
+        // Commit an in-progress IME composition. The marked text becomes
+        // plain text, so a field that lost focus stops reporting a preedit
+        // to the next input handler instead of leaving the composition
+        // pinned to it. Cancelling the platform composition itself is the
+        // platform layer's job.
+        if self.ime_marked_range.is_some() {
+            self.unmark_text(window, cx);
+        }
         if M::is_context_menu_open(self, cx) {
             return;
         }
@@ -4725,7 +4754,7 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
     }
 
     fn unmark_text(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.ime_marked_range = None;
+        let had_marked_range = self.ime_marked_range.take().is_some();
         self.undo_manager.commit_transaction();
         // Unmarking keeps the preedit as committed text, which marked edits
         // never reported. Android keyboards compose every word and often end
@@ -4734,6 +4763,9 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
             self.ime_original_text = None;
         } else if self.ime_original_text.is_some() && self.emit_events {
             self.emit_change(cx);
+        }
+        if had_marked_range {
+            cx.notify();
         }
     }
 
@@ -4898,12 +4930,12 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
             }
 
             if !self.replaying_history && !self.mask_pattern.is_none() {
-                let mask_text = self.mask_pattern.mask(&pending_text);
+                let (mask_text, masked_offset) = self
+                    .mask_pattern
+                    .mask_with_cursor(&pending_text, new_offset);
                 mask_changed = mask_text.as_str() != pending_text;
                 self.text = Rope::from(mask_text.as_str());
-                let new_text_len =
-                    (new_text.len() + mask_text.len()).saturating_sub(pending_text.len());
-                new_offset = (range.start + new_text_len).min(mask_text.len());
+                new_offset = masked_offset;
             }
         }
 
@@ -5530,13 +5562,13 @@ mod tests {
             let mut state = crate::input::InputState::new(window, cx);
             state.set_value("hello", window, cx);
             // Made outside drawing, the state only has a placeholder font to shape with.
-            assert_eq!(state.display_map().wrap_row_count(), 0);
+            assert_eq!(state.wrap_row_count(), 0);
             state
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
         state.read_with(cx, |state, _| {
             assert_eq!(state.value(), "hello");
-            assert_eq!(state.display_map().wrap_row_count(), 1);
+            assert_eq!(state.wrap_row_count(), 1);
         });
     }
 
@@ -6010,6 +6042,55 @@ mod tests {
                 })
             })
             .unwrap();
+    }
+
+    #[gpui::test]
+    fn undo_and_redo_reach_the_parent_only_without_a_step_to_replay(cx: &mut TestAppContext) {
+        use std::{cell::Cell, rc::Rc};
+
+        /// A parent that counts the undo and redo actions that reach it.
+        struct UndoParent {
+            input: Entity<InputBaseState<InputMode>>,
+            undos: Rc<Cell<usize>>,
+            redos: Rc<Cell<usize>>,
+        }
+
+        impl Render for UndoParent {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let (undos, redos) = (self.undos.clone(), self.redos.clone());
+                div()
+                    .size_full()
+                    .on_action(move |_: &Undo, _, _| undos.set(undos.get() + 1))
+                    .on_action(move |_: &Redo, _, _| redos.set(redos.get() + 1))
+                    .child(self.input.clone())
+            }
+        }
+
+        cx.update(crate::init);
+        let (undos, redos) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let (parent, cx) = cx.add_window_view(|window, cx| UndoParent {
+            input: cx.new(|cx| crate::input::InputState::new(window, cx)),
+            undos: undos.clone(),
+            redos: redos.clone(),
+        });
+        let input = parent.read_with(cx, |parent, _| parent.input.clone());
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| state.focus(window, cx));
+            window.draw(cx).clear(cx);
+        });
+
+        // An editable input with no history passes both actions on.
+        cx.update(|window, cx| window.dispatch_action(Box::new(Undo), cx));
+        cx.update(|window, cx| window.dispatch_action(Box::new(Redo), cx));
+        assert_eq!((undos.get(), redos.get()), (1, 1));
+
+        // With a typed step, the input replays it and keeps the action.
+        cx.simulate_input("a");
+        cx.update(|window, cx| window.dispatch_action(Box::new(Undo), cx));
+        assert_eq!(input.read_with(cx, |state, _| state.value()), "");
+        cx.update(|window, cx| window.dispatch_action(Box::new(Redo), cx));
+        assert_eq!(input.read_with(cx, |state, _| state.value()), "a");
+        assert_eq!((undos.get(), redos.get()), (1, 1));
     }
 
     #[gpui::test]
@@ -8103,6 +8184,90 @@ mod tests {
     }
 
     #[gpui::test]
+    fn test_number_input_cursor_counts_digits_across_separators(cx: &mut TestAppContext) {
+        // Separator, value, UTF-16 selection, replacement, masked value, cursor.
+        let cases = [
+            (
+                '\u{2019}',
+                "1\u{2019}234\u{2019}567",
+                2..3,
+                "",
+                "134\u{2019}567",
+                1,
+            ),
+            (
+                '\u{2019}',
+                "1\u{2019}234\u{2019}567",
+                2..4,
+                "9",
+                "194\u{2019}567",
+                2,
+            ),
+            (
+                '\u{2019}',
+                "1\u{2019}234\u{2019}567",
+                3..4,
+                "",
+                "124\u{2019}567",
+                2,
+            ),
+            ('\u{a0}', "1\u{a0}234\u{a0}567", 2..4, "", "14\u{a0}567", 1),
+            (
+                '\u{a0}',
+                "1\u{a0}234\u{a0}567",
+                3..5,
+                "9",
+                "129\u{a0}567",
+                3,
+            ),
+            (',', "1,234,567", 2..3, "", "134,567", 1),
+            (',', "234", 0..0, "9", "9,234", 1),
+        ];
+        for (separator, value, selection, replacement, masked, cursor) in cases {
+            let input_view = InputView::build(cx, move |state| {
+                state.mask_pattern(MaskPattern::number(Some(separator)))
+            });
+            input_view
+                .window_handle
+                .update(cx, |_, window, cx| {
+                    input_view.input.update(cx, |state, cx| {
+                        state.set_value(value, window, cx);
+                        state.set_selected_text_range(selection.clone(), window, cx);
+                        state.replace_text_in_range(None, replacement, window, cx);
+                        assert_eq!(state.value(), masked, "{value:?} {selection:?}");
+                        assert_eq!(
+                            state.selected_range(),
+                            cursor..cursor,
+                            "{value:?} {selection:?}"
+                        );
+                    });
+                })
+                .unwrap();
+        }
+
+        // Backspace over a separator the mask puts back moves past it,
+        // instead of deleting it again on every press.
+        let input_view = InputView::build(cx, |state| {
+            state.mask_pattern(MaskPattern::number(Some(',')))
+        });
+        input_view
+            .window_handle
+            .update(cx, |_, window, cx| {
+                input_view.input.update(cx, |state, cx| {
+                    state.set_value("1,234", window, cx);
+                    state.set_selected_range(2..2, cx);
+                    state.backspace(&Backspace, window, cx);
+                    assert_eq!(state.value(), "1,234");
+                    assert_eq!(state.selected_range(), 1..1);
+                    state.backspace(&Backspace, window, cx);
+                    assert_eq!(state.value(), "234");
+                    assert_eq!(state.selected_range(), 0..0);
+                });
+            })
+            .unwrap();
+    }
+
+    #[gpui::test]
     fn test_number_input_undo_with_mask(cx: &mut TestAppContext) {
         let input_view = InputView::build(cx, |state| {
             state.mask_pattern(MaskPattern::Number {
@@ -8673,6 +8838,38 @@ mod tests {
     }
 
     #[gpui::test]
+    fn test_line_deletes_do_not_split_crlf(cx: &mut TestAppContext) {
+        let input_view = InputView::build_textarea(cx, |state| state);
+        let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
+        let input = input_view.input;
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                // Delete at the end of a CRLF line joins the next line, as it
+                // does for LF, instead of removing only the `\r`.
+                state.set_value("one\r\ntwo", window, cx);
+                state.set_selected_range(3..3, cx);
+                state.delete_to_end_of_line(&DeleteToEndOfLine, window, cx);
+                assert_eq!(state.value(), "onetwo");
+
+                // Backspace at the start of a line removes the whole break,
+                // not only the `\n`.
+                state.set_value("one\r\ntwo", window, cx);
+                state.set_selected_range(5..5, cx);
+                state.delete_to_beginning_of_line(&DeleteToBeginningOfLine, window, cx);
+                assert_eq!(state.value(), "onetwo");
+
+                // In the middle of a line only its content goes, and the
+                // line ending stays a CRLF pair.
+                state.set_value("one\r\ntwo", window, cx);
+                state.set_selected_range(1..1, cx);
+                state.delete_to_end_of_line(&DeleteToEndOfLine, window, cx);
+                assert_eq!(state.value(), "o\r\ntwo");
+            });
+        });
+    }
+
+    #[gpui::test]
     fn test_masked_input_disables_the_copy_context_menu_items(cx: &mut TestAppContext) {
         let input_view = InputView::build(cx, |state| state);
         let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
@@ -9048,7 +9245,22 @@ mod tests {
             input.update(cx, |state, cx| {
                 state.set_value("", window, cx);
                 state.paste(&Paste, window, cx);
-                assert_eq!(state.value(), "abcd");
+                assert_eq!(state.value(), "a b c d");
+            });
+
+            input.update(cx, |state, cx| {
+                state.set_value("", window, cx);
+                state.set_mask_pattern(
+                    MaskPattern::Number {
+                        separator: None,
+                        fraction: None,
+                    },
+                    window,
+                    cx,
+                );
+                cx.write_to_clipboard(ClipboardItem::new_string("12\n34".to_string()));
+                state.paste(&Paste, window, cx);
+                assert_eq!(state.value(), "1234");
             });
         });
 
@@ -9420,7 +9632,7 @@ mod tests {
         cx.update(|window, cx| {
             input.update(cx, |state, cx| {
                 state.set_value("fn main() {}", window, cx);
-                let no_highlighter: InputHighlighterFactory = Rc::new(|_: &str| None);
+                let no_highlighter: crate::input::InputHighlighterFactory = Rc::new(|_: &str| None);
                 state.set_highlighter_factory(no_highlighter, cx);
                 assert!(state.last_input_edits.as_slice().is_empty());
 
@@ -9729,6 +9941,130 @@ mod tests {
                 assert_eq!(s.undo_manager.undo_count(), after_cancel + 1);
             });
         });
+    }
+
+    #[gpui::test]
+    fn test_unmark_text_notifies_when_clearing_marked_range(cx: &mut TestAppContext) {
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        let input_view = InputView::build(cx, |state| state.default_value("hello"));
+        let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
+        let input = input_view.input;
+
+        let notify_count = Rc::new(Cell::new(0usize));
+        let change_count = Rc::new(Cell::new(0usize));
+        let _subscriptions = cx.update(|_window, cx| {
+            let notify_count = notify_count.clone();
+            let observe = cx.observe(&input, move |_, _| {
+                notify_count.set(notify_count.get() + 1);
+            });
+            let change_count = change_count.clone();
+            let subscribe = cx.subscribe(&input, move |_, event: &InputEvent, _| {
+                if matches!(event, InputEvent::Change) {
+                    change_count.set(change_count.get() + 1);
+                }
+            });
+            (observe, subscribe)
+        });
+
+        // Case 1: marked range covers existing text (text unchanged from ime_original_text).
+        // unmark_text must still notify so the composition underline is cleared.
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.replace_and_mark_text_in_range(Some(0..5), "hello", None, window, cx);
+                assert!(state.marked_text_range(window, cx).is_some());
+            });
+        });
+        cx.run_until_parked();
+        notify_count.set(0);
+        change_count.set(0);
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.unmark_text(window, cx);
+                assert!(state.marked_text_range(window, cx).is_none());
+            });
+        });
+        cx.run_until_parked();
+        assert_eq!(notify_count.get(), 1);
+        assert_eq!(change_count.get(), 0);
+
+        // Calling unmark_text again without a marked range should not emit a redundant notify.
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.unmark_text(window, cx);
+            });
+        });
+        cx.run_until_parked();
+        assert_eq!(notify_count.get(), 1);
+
+        // Case 2: marked text changed the content; unmark_text emits Change and notifies.
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.replace_and_mark_text_in_range(None, "!", Some(1..1), window, cx);
+                assert!(state.marked_text_range(window, cx).is_some());
+            });
+        });
+        cx.run_until_parked();
+        notify_count.set(0);
+        change_count.set(0);
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.unmark_text(window, cx);
+                assert!(state.marked_text_range(window, cx).is_none());
+            });
+        });
+        cx.run_until_parked();
+        assert_eq!(notify_count.get(), 1);
+        assert_eq!(change_count.get(), 1);
+    }
+
+    /// Leaving a field commits an in-progress IME composition instead of
+    /// leaving it marked: the preedit becomes text, and the field no longer
+    /// reports a marked range to the next input handler.
+    #[gpui::test]
+    fn test_blur_commits_ime_composition(cx: &mut TestAppContext) {
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        let input_view = InputView::build_textarea(cx, |state| state.default_value(""));
+        let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
+        let input = input_view.input;
+
+        let changes = Rc::new(Cell::new(0usize));
+        let observed = changes.clone();
+        let _subscription = cx.update(|_, cx| {
+            cx.subscribe(&input, move |_, event: &InputEvent, _| {
+                if matches!(event, InputEvent::Change) {
+                    observed.set(observed.get() + 1);
+                }
+            })
+        });
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.focus(window, cx);
+                state.replace_and_mark_text_in_range(None, "ni", Some(2..2), window, cx);
+                assert!(state.marked_text_range(window, cx).is_some());
+            });
+        });
+        cx.run_until_parked();
+        changes.set(0);
+
+        // Focus moves away, for example to a button or another field.
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| state.on_blur(window, cx));
+        });
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                assert!(state.marked_text_range(window, cx).is_none());
+                assert_eq!(state.value(), "ni");
+            });
+        });
+        assert_eq!(changes.get(), 1);
     }
 
     #[gpui::test]
@@ -10228,9 +10564,9 @@ mod tests {
                     let mut state = crate::input::TextareaState::new(window, cx)
                         .rows(12)
                         .default_value(value);
-                    assert_eq!(state.display_map().wrap_row_count(), 0);
+                    assert_eq!(state.wrap_row_count(), 0);
                     state.prewrap(font, px(14.), px(120.), cx);
-                    assert_eq!(state.display_map().wrap_row_count(), expected_rows);
+                    assert_eq!(state.wrap_row_count(), expected_rows);
                     assert_eq!(state.value(), value);
                     state
                 });
@@ -10252,7 +10588,7 @@ mod tests {
                         .soft_wrap(soft_wrap)
                         .default_value(value);
                     state.prewrap(font, px(14.), px(120.), cx);
-                    let rows = state.display_map().wrap_row_count();
+                    let rows = state.wrap_row_count();
                     if soft_wrap {
                         assert!(rows > 2, "the first logical line must wrap");
                     } else {
@@ -10286,7 +10622,7 @@ mod tests {
             });
             let rows = input
                 .unwrap()
-                .read_with(cx, |state, _| state.display_map().wrap_row_count());
+                .read_with(cx, |state, _| state.wrap_row_count());
             // Two lines; at 120px the first wraps unless soft wrap is off.
             assert_eq!(rows > 2, wraps, "soft_wrap({soft_wrap}): {rows} rows");
             if !wraps {
@@ -10319,7 +10655,7 @@ mod tests {
                         cx,
                     );
                     state.prewrap(font.clone(), font_size, space_width * 5. + RIGHT_MARGIN, cx);
-                    assert_eq!(state.display_map().wrap_row_count(), expected_rows);
+                    assert_eq!(state.wrap_row_count(), expected_rows);
                 }
                 state
             });
@@ -10350,7 +10686,7 @@ mod tests {
             rows.push(
                 input
                     .unwrap()
-                    .read_with(cx, |state, _| state.display_map().wrap_row_count()),
+                    .read_with(cx, |state, _| state.wrap_row_count()),
             );
         }
         assert!(rows[0] > rows[1], "rows with Same, None: {rows:?}");
@@ -10380,14 +10716,14 @@ mod tests {
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
-        let laid_out = input.read_with(&cx, |state, _| state.display_map().wrap_row_count());
+        let laid_out = input.read_with(&cx, |state, _| state.wrap_row_count());
         assert!(laid_out >= 2, "laid out to {laid_out} rows");
         let font = cx.update(|window, _| window.text_style().font());
         input.update(&mut cx, |state, cx| {
             state.prewrap(font, px(14.), px(60.), cx)
         });
         assert_eq!(
-            input.read_with(&cx, |state, _| state.display_map().wrap_row_count()),
+            input.read_with(&cx, |state, _| state.wrap_row_count()),
             laid_out
         );
     }
@@ -13148,6 +13484,70 @@ mod tests {
             });
         });
     }
+
+    // Android maps Back to Escape and deliberately keeps the input text.
+    #[cfg(not(target_os = "android"))]
+    #[gpui::test]
+    fn escape_propagates_to_dialog_when_input_is_empty(cx: &mut TestAppContext) {
+        use crate::{
+            dialog::{Dialog, DialogState},
+            input::InputState,
+        };
+
+        struct Harness {
+            dialog: Entity<DialogState>,
+            input: Entity<InputState>,
+        }
+
+        impl Render for Harness {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                Dialog::new(&self.dialog).popup(self.input.clone())
+            }
+        }
+
+        cx.update(crate::init);
+
+        let (view, vcx) = cx.add_window_view(|window, cx| Harness {
+            dialog: cx.new(DialogState::new),
+            input: cx.new(|cx| {
+                InputState::new(window, cx)
+                    .clean_on_escape()
+                    .default_value("hello")
+            }),
+        });
+        let (dialog, input) =
+            view.read_with(vcx, |view, _| (view.dialog.clone(), view.input.clone()));
+        let is_open = |cx: &mut VisualTestContext| dialog.read_with(cx, |state, _| state.is_open());
+        let open_and_focus_input = |cx: &mut VisualTestContext| {
+            cx.update(|window, cx| {
+                dialog.update(cx, |state, cx| state.open(window, cx));
+                window.draw(cx).clear(cx);
+                input.update(cx, |state, cx| state.focus(window, cx));
+                window.draw(cx).clear(cx);
+            });
+        };
+        open_and_focus_input(vcx);
+
+        vcx.simulate_keystrokes("escape");
+        assert_eq!(input.read_with(vcx, |state, _| state.value()), "");
+        assert!(is_open(vcx), "clearing text should consume Escape");
+
+        vcx.simulate_keystrokes("escape");
+        assert!(
+            !is_open(vcx),
+            "second Escape on the cleared input should close the dialog"
+        );
+
+        // Already empty: the first Escape closes the dialog.
+        open_and_focus_input(vcx);
+        assert!(is_open(vcx));
+
+        vcx.simulate_keystrokes("escape");
+        assert!(
+            !is_open(vcx),
+            "first Escape on an empty input should close the dialog"
+        );
+    }
 }
 
 /// Methods that only a single-line input offers.
@@ -13407,7 +13807,7 @@ impl InputBaseState<crate::input::EditorMode> {
 
     /// Set the language to highlight, e.g. `"rust"`.
     ///
-    /// See [`Self::set_highlighter`] to change it after construction.
+    /// See `set_highlighter` to change it after construction.
     pub fn language(mut self, language: impl Into<SharedString>) -> Self {
         if let LayoutMode::CodeEditor {
             language: l,

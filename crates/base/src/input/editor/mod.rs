@@ -11,7 +11,7 @@ use super::{EditorMode, InputBaseState, InputModeKind};
 /// numbers, folding, indent guides, diagnostics, decorations, and the LSP
 /// providers exist on this kind only, so an ordinary input or textarea never
 /// exposes them.
-pub type EditorState = InputBaseState<EditorMode>;
+pub(crate) type EditorState = InputBaseState<EditorMode>;
 
 impl InputModeKind for EditorMode {
     const MULTI_LINE: bool = true;

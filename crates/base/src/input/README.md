@@ -14,6 +14,5 @@ with that shared engine.
   and language-provider types required by the engine. Its standalone renderer
   is compiled only for the inherited regression tests.
 
-`mod.rs` defines the public input API. `EditorState` and editor support types
-remain available through the input module; the standalone `Editor` renderer is
-not a public component.
+`mod.rs` defines the public input API. The code-editor mode, its state and its
+language support types are crate-private.

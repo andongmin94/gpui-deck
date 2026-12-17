@@ -14,6 +14,8 @@ impl From<char> for CharacterKind {
         if character == '_'
             || character.is_ascii_alphanumeric()
             || matches!(character, '\u{00C0}'..='\u{024F}' | '\u{0400}'..='\u{04FF}' | '\u{1E00}'..='\u{1EFF}' | '\u{0300}'..='\u{036F}')
+            // Hangul jamo, compatibility jamo and syllables. Korean separates words with spaces.
+            || matches!(character, '\u{1100}'..='\u{11FF}' | '\u{3130}'..='\u{318F}' | '\u{AC00}'..='\u{D7A3}')
         {
             Self::Word
         } else if matches!(character, '\n' | '\r') {

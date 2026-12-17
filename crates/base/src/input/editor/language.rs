@@ -8,7 +8,7 @@ use gpui::{App, Global, SharedString};
 /// Implementations normalize aliases consistently with their highlighter. Syntax
 /// providers belong to individual editors; configuration values can be shared.
 /// Base does not require a parser. Component installs its implementation at init.
-pub trait LanguageProvider {
+pub(crate) trait LanguageProvider {
     /// Resolve a name or alias to its canonical identifier. Resolving an
     /// already canonical identifier must return the same identifier.
     fn language_name(&self, name: &str) -> SharedString {
@@ -68,7 +68,8 @@ impl Languages {
 /// Install the application's language service. Existing editors use the new
 /// service on their next editing operation, without waiting for a render.
 /// Registered configurations are retained and resolved through the new service.
-pub fn set_language_provider(provider: Rc<dyn LanguageProvider>, cx: &mut App) {
+#[cfg(test)]
+pub(crate) fn set_language_provider(provider: Rc<dyn LanguageProvider>, cx: &mut App) {
     Languages::global(cx).0.borrow_mut().provider = provider;
 }
 
@@ -76,7 +77,8 @@ pub fn set_language_provider(provider: Rc<dyn LanguageProvider>, cx: &mut App) {
 /// Existing editors read the replacement on their next edit. Aliases follow the
 /// installed language provider; Base alone treats names case-insensitively.
 /// This does not change `auto_close` or `smart_indent` preferences.
-pub fn set_language_config(language: impl AsRef<str>, config: LanguageConfig, cx: &mut App) {
+#[cfg(test)]
+pub(crate) fn set_language_config(language: impl AsRef<str>, config: LanguageConfig, cx: &mut App) {
     let languages = Languages::global(cx);
     let name: SharedString = language.as_ref().to_string().into();
     let mut settings = languages.0.borrow_mut();
