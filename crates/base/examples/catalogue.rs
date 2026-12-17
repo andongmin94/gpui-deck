@@ -117,7 +117,7 @@ impl Render for Catalogue {
 
 #[cfg(not(test))]
 fn main() {
-    use gpui::{TitlebarOptions, WindowBounds, WindowOptions, size};
+    use gpui::{TaskExt as _, TitlebarOptions, WindowBounds, WindowOptions, size};
     use gpui_deck::Root;
     gpui_platform::application().run(|cx| {
         app_fonts::register(cx);
@@ -134,7 +134,7 @@ fn main() {
                     title: Some("GPUI Deck · Catalogue".into()),
                     ..Default::default()
                 }),
-                window_bounds: Some(WindowBounds::centered(size(px(980.), px(840.)), cx)),
+                window_bounds: Some(WindowBounds::centered(None, size(px(980.), px(840.)), cx)),
                 ..WindowOptions::default()
             },
             |window, cx| {
@@ -142,7 +142,7 @@ fn main() {
                 cx.new(|cx| Root::new(catalogue, window, cx).font_family(app_fonts::FAMILY))
             },
         )
-        .expect("failed to open catalogue example");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

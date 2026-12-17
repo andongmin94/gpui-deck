@@ -4,7 +4,7 @@ description: "Set up the toolchain, run the examples, depend on the crate and co
 ---
 
 Install [Rust with rustup](https://rustup.rs/). The repository selects **Rust
-1.99.1**, including rustfmt and Clippy, through `rust-toolchain.toml`.
+1.100.1**, including rustfmt and Clippy, through `rust-toolchain.toml`.
 
 On **Windows**, use the MSVC toolchain with the Visual Studio C++ build tools and
 a Windows SDK. On **macOS**, install Xcode Command Line Tools with
@@ -23,7 +23,7 @@ sudo apt-get install --no-install-recommends -y \
 Choose a style in [Create](/en/create), then copy the command from **Get code**. The generated project includes Cargo dependencies, fonts, and the same interactive gallery you saw in the browser.
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.5 --locked
+cargo install gpui-deck-cli --version 0.0.6 --locked
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
 cd my-app
 cargo run
@@ -35,9 +35,9 @@ Add GPUI Deck and the matching GPUI crates to your application's `Cargo.toml`.
 
 ```toml
 [dependencies]
-gpui-deck = "0.0.5"
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.12", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+gpui-deck = "0.0.6"
+gpui = { version = "=0.3.0" }
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 
 [features]
 test-support = ["gpui-deck/test-support"]
@@ -48,13 +48,13 @@ enable it when running those GPUI tests. Use the repository's pinned Rust toolch
 the desired presentation recipes into the application using their
 [dependency and token instructions](/en/docs/guides/recipes/).
 
-The GPUI snapshot family is pinned to **`=0.3.12`**. Update those pins and
+The GPUI crates are pinned to **`=0.3.0`**. Update those pins and
 `Cargo.lock` together when changing the rendering dependency.
 
 From your application root, install the CLI from crates.io and copy the recipes into `src/ui`.
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.5 --locked
+cargo install gpui-deck-cli --version 0.0.6 --locked
 gpui-deck list
 gpui-deck add data-table avatar --to src/ui
 ```

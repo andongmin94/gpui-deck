@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Bounds, Div, Element, ElementId, Global, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, StyleRefinement, Styled, Window, div,
+    LayoutId, ParentElement, Pixels, StyleRefinement, Styled, Window, div,
 };
 
 /// The logical order of horizontal content. Vertical order is unchanged.
@@ -94,13 +94,6 @@ impl ParentElement for DirectionProvider {
     }
 }
 
-impl IntoElement for DirectionProvider {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for DirectionProvider {
     type RequestLayoutState = <Div as Element>::RequestLayoutState;
     type PrepaintState = <Div as Element>::PrepaintState;
@@ -159,7 +152,9 @@ impl Element for DirectionProvider {
 mod tests {
     use super::*;
     use crate::{Root, Slider, SliderState, SliderThumb, Tab, TabItem, TabList, TabsState};
-    use gpui::{AppContext as _, Axis, Context, Entity, Render, TestAppContext, px, relative};
+    use gpui::{
+        AppContext as _, Axis, Context, Entity, IntoElement, Render, TestAppContext, px, relative,
+    };
     use std::{cell::RefCell, rc::Rc};
 
     #[derive(IntoElement)]

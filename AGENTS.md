@@ -16,7 +16,7 @@ tests before changing a behavior. The README describes the current scope.
 - Remove obsolete APIs and paths. Do not add compatibility aliases or migrations.
 - Check existing dependencies and their actual APIs before adding a package or
   recreating common functionality.
-- Keep the GPUI snapshot family pinned together. Update the manifests and lockfile
+- Keep the GPUI crates pinned together. Update the manifests and lockfile
   together, then verify the affected native targets.
 - Preserve retained upstream copyright and license notices. Describe source
   provenance and substantial changes in the README.

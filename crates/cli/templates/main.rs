@@ -1,6 +1,9 @@
 use std::borrow::Cow;
 
-use gpui::{AppContext as _, Styled as _, TitlebarOptions, WindowBounds, WindowOptions, px, size};
+use gpui::{
+    AppContext as _, Styled as _, TaskExt as _, TitlebarOptions, WindowBounds, WindowOptions, px,
+    size,
+};
 use gpui_deck::Root;
 use ui::preset;
 
@@ -30,7 +33,7 @@ fn main() {
                     title: Some(env!("CARGO_PKG_NAME").into()),
                     ..Default::default()
                 }),
-                window_bounds: Some(WindowBounds::centered(size(px(1176.), px(806.)), cx)),
+                window_bounds: Some(WindowBounds::centered(None, size(px(1176.), px(806.)), cx)),
                 ..WindowOptions::default()
             },
             |window, cx| {
@@ -38,7 +41,7 @@ fn main() {
                 cx.new(|cx| Root::new(gallery, window, cx).font_family("Pretendard"))
             },
         )
-        .expect("open the GPUI Deck gallery");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

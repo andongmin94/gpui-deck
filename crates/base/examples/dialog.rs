@@ -1,4 +1,6 @@
-use gpui::{Context, Entity, FocusHandle, Subscription, Window, div, prelude::*, rgb};
+use gpui::{
+    Context, Entity, FocusHandle, Subscription, TaskExt as _, Window, div, prelude::*, rgb,
+};
 use gpui_deck::{
     Button, Dialog, DialogBackdrop, DialogClose, DialogPopup, DialogState, DialogTitle, Root,
 };
@@ -83,7 +85,7 @@ fn main() {
             let screen = cx.new(ProfileDialog::new);
             cx.new(|cx| Root::new(screen, window, cx))
         })
-        .expect("open window");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

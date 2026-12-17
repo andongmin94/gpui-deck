@@ -4,7 +4,7 @@ description: "ツールチェーンのセットアップ、サンプルの実行
 ---
 
 [rustup で Rust](https://rustup.rs/) をインストールしてください。リポジトリは `rust-toolchain.toml` を通じて、rustfmt と Clippy を含む **Rust
-1.99.1** を選択します。
+1.100.1** を選択します。
 
 **Windows** では、Visual Studio C++ ビルドツールと Windows SDK を備えた MSVC ツールチェーンを使用してください。**macOS** では、`xcode-select --install` で Xcode Command Line Tools をインストールします。**Ubuntu 24.04** では、ネイティブのビルド依存パッケージをインストールします。
 
@@ -21,7 +21,7 @@ sudo apt-get install --no-install-recommends -y \
 [Create](/ja/create) でスタイルを選び、**コードを取得** からコマンドをコピーします。新しいプロジェクトには Cargo の依存関係、フォント、ブラウザで確認したギャラリーが含まれます。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.5 --locked
+cargo install gpui-deck-cli --version 0.0.6 --locked
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
 cd my-app
 cargo run
@@ -33,9 +33,9 @@ cargo run
 
 ```toml
 [dependencies]
-gpui-deck = "0.0.5"
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.12", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+gpui-deck = "0.0.6"
+gpui = { version = "=0.3.0" }
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 
 [features]
 test-support = ["gpui-deck/test-support"]
@@ -44,13 +44,13 @@ test-support = ["gpui-deck/test-support"]
 この feature 宣言は、コピーしたレシピソース内のテストガードをサポートします。それらの GPUI テストを実行するときに有効にしてください。リポジトリで固定されている Rust ツールチェーンと、上記のネイティブの前提条件を使用してください。必要なプレゼンテーションレシピは、その
 [依存関係とトークンの手順](/ja/docs/guides/recipes/)に従ってアプリケーションにコピーします。
 
-GPUI スナップショットファミリーは **`=0.3.12`** に固定されています。レンダリングの依存関係を変更するときは、これらの固定と
+GPUI の各クレートは **`=0.3.0`** に固定されています。レンダリングの依存関係を変更するときは、これらの固定と
 `Cargo.lock` を一緒に更新してください。
 
 アプリのルートで crates.io から CLI をインストールし、レシピを `src/ui` にコピーします。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.5 --locked
+cargo install gpui-deck-cli --version 0.0.6 --locked
 gpui-deck list
 gpui-deck add data-table avatar --to src/ui
 ```

@@ -52,7 +52,7 @@ mod recipes {
 mod web {
     use std::rc::Rc;
 
-    use gpui::{App, AppContext as _, Application, Styled as _, WindowOptions};
+    use gpui::{App, AppContext as _, Application, Styled as _, TaskExt as _, WindowOptions};
     use gpui_deck::Root;
     use gpui_web::{WebBackendPreference, WebPlatform};
     use wasm_bindgen::prelude::*;
@@ -139,7 +139,7 @@ mod web {
                     Root::new(demo, window, cx).font_family(app_fonts::FAMILY)
                 })
             })
-            .ok();
+            .detach_and_log_err(cx);
         });
     }
 }

@@ -2507,7 +2507,7 @@ impl Render for Demo {
 
 #[cfg(not(test))]
 fn main() {
-    use gpui::{TitlebarOptions, WindowBounds, WindowOptions, size};
+    use gpui::{TaskExt as _, TitlebarOptions, WindowBounds, WindowOptions, size};
     use gpui_deck::Root;
 
     let appearance = match std::env::args().nth(1).as_deref() {
@@ -2533,7 +2533,7 @@ fn main() {
                     title: Some("GPUI Deck · Session settings".into()),
                     ..Default::default()
                 }),
-                window_bounds: Some(WindowBounds::centered(size(px(760.), px(780.)), cx)),
+                window_bounds: Some(WindowBounds::centered(None, size(px(760.), px(780.)), cx)),
                 ..WindowOptions::default()
             },
             move |window, cx| {
@@ -2541,7 +2541,7 @@ fn main() {
                 cx.new(|cx| Root::new(demo, window, cx).font_family(app_fonts::FAMILY))
             },
         )
-        .expect("failed to open two-styles example");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

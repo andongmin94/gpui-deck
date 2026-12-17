@@ -2,7 +2,7 @@
 
 use gpui::{
     App, Bounds, Element, ElementId, GlobalElementId, Hitbox, InspectorElementId,
-    InteractiveElement, Interactivity, IntoElement, LayoutId, Pixels, Role, Window, accesskit,
+    InteractiveElement, Interactivity, LayoutId, Pixels, Role, Window, accesskit,
 };
 
 // GPUI has no aria_current builder. Keep observation outside this transparent
@@ -27,14 +27,6 @@ pub(crate) fn current_page<E: Element<PrepaintState = Option<Hitbox>> + Interact
 pub(crate) struct CurrentPage<E> {
     inner: E,
     current: bool,
-}
-
-impl<E: Element> IntoElement for CurrentPage<E> {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
 }
 
 impl<E: InteractiveElement> InteractiveElement for CurrentPage<E> {

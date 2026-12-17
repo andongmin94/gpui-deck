@@ -4,7 +4,7 @@ description: "配置工具链、运行示例、依赖该 crate，并将配方复
 ---
 
 安装 [Rust with rustup](https://rustup.rs/)。仓库通过 `rust-toolchain.toml` 选定 **Rust
-1.99.1**，其中包含 rustfmt 和 Clippy。
+1.100.1**，其中包含 rustfmt 和 Clippy。
 
 在 **Windows** 上，请使用 MSVC 工具链，并安装 Visual Studio C++ 构建工具和 Windows SDK。在 **macOS** 上，使用 `xcode-select --install` 安装 Xcode Command Line Tools。在 **Ubuntu 24.04** 上，安装原生构建依赖：
 
@@ -21,7 +21,7 @@ sudo apt-get install --no-install-recommends -y \
 在 [Create](/zh/create) 中选择样式，再从**获取代码**复制命令。生成的项目包含 Cargo 依赖、字体，以及在浏览器中看到的交互式示例。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.5 --locked
+cargo install gpui-deck-cli --version 0.0.6 --locked
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
 cd my-app
 cargo run
@@ -33,9 +33,9 @@ cargo run
 
 ```toml
 [dependencies]
-gpui-deck = "0.0.5"
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.12", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+gpui-deck = "0.0.6"
+gpui = { version = "=0.3.0" }
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 
 [features]
 test-support = ["gpui-deck/test-support"]
@@ -45,13 +45,13 @@ test-support = ["gpui-deck/test-support"]
 [依赖与令牌说明](/zh/docs/guides/recipes/)，
 将所需的呈现配方复制到应用中。
 
-GPUI 快照系列固定为 **`=0.3.12`**。更改渲染依赖时，请同时更新这些固定版本和
+GPUI 的各个 crate 固定为 **`=0.3.0`**。更改渲染依赖时，请同时更新这些固定版本和
 `Cargo.lock`。
 
 在应用根目录下从 crates.io 安装 CLI，然后将配方复制到 `src/ui`。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.5 --locked
+cargo install gpui-deck-cli --version 0.0.6 --locked
 gpui-deck list
 gpui-deck add data-table avatar --to src/ui
 ```

@@ -7,7 +7,8 @@ mod app_fonts;
 use gpui::{
     AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    Subscription, TaskExt as _, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb,
+    size,
 };
 use gpui_deck::{
     Button, Field, Input, InputBase, InputEditorStyle, InputState, Root, input::InputEvent,
@@ -164,7 +165,7 @@ fn main() {
                     title: Some("GPUI Deck · Starter".into()),
                     ..Default::default()
                 }),
-                window_bounds: Some(WindowBounds::centered(size(px(520.), px(360.)), cx)),
+                window_bounds: Some(WindowBounds::centered(None, size(px(520.), px(360.)), cx)),
                 ..WindowOptions::default()
             },
             |window, cx| {
@@ -172,7 +173,7 @@ fn main() {
                 cx.new(|cx| Root::new(starter, window, cx).font_family(app_fonts::FAMILY))
             },
         )
-        .expect("failed to open starter window");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

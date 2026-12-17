@@ -1,5 +1,6 @@
 use gpui::{
-    App, AppContext as _, Styled as _, TitlebarOptions, WindowBounds, WindowOptions, px, size,
+    App, AppContext as _, Styled as _, TaskExt as _, TitlebarOptions, WindowBounds, WindowOptions,
+    px, size,
 };
 use gpui_deck::Root;
 
@@ -13,7 +14,11 @@ pub(crate) fn open(cx: &mut App) {
                 title: Some(TITLE.into()),
                 ..Default::default()
             }),
-            window_bounds: Some(WindowBounds::centered(size(px(width), px(height)), cx)),
+            window_bounds: Some(WindowBounds::centered(
+                None,
+                size(px(width), px(height)),
+                cx,
+            )),
             ..WindowOptions::default()
         },
         |window, cx| {
@@ -21,5 +26,5 @@ pub(crate) fn open(cx: &mut App) {
             cx.new(|cx| Root::new(screen, window, cx).font_family("Pretendard"))
         },
     )
-    .expect("open the block window");
+    .detach_and_log_err(cx);
 }

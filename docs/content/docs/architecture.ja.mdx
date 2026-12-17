@@ -5,7 +5,7 @@ description: "レンダリングランタイム、ヘッドレスな動作、ア
 
 | レイヤー | 実装と出典 | 責務 |
 | --- | --- | --- |
-| レンダリングとアプリケーションランタイム | Zed の GPUI。固定された `gpui-pre` スナップショットパッケージ経由で利用 | ウィンドウ、レイアウト、描画、テキスト、イベント、エンティティ、フォーカスの基盤 |
+| レンダリングとアプリケーションランタイム | Zed の GPUI。固定された公式の `gpui` クレート経由で利用 | ウィンドウ、レイアウト、描画、テキスト、イベント、エンティティ、フォーカスの基盤 |
 | ヘッドレスな動作 | このリポジトリの `gpui-deck` クレート。Longbridge の `gpui-base` 0.9.0 から抽出 | コントロールの状態、インタラクションの契約、フォーカスポリシー、アクセシビリティのセマンティクス |
 | プレゼンテーションと構成 | アプリケーションコード。`two_styles` が使用するコピー可能な `examples/recipes` モジュールを含む | 色、サイズ、アイコン、コンポーネントの配置、アプリケーションのアクション |
 
@@ -14,8 +14,7 @@ description: "レンダリングランタイム、ヘッドレスな動作、ア
 [`gpui-base` README](https://github.com/longbridge/gpui-kit/blob/7591a35eced761e3613c01e71ff04c10129dae1a/crates/base/README.md)
 は、すでにスタイルのない動作基盤について説明していました。GPUI Deck はその成果の上に、より絞った公開インターフェースと、独立して保守される状態およびフォーカスの契約を築いています。上流のソース変更は、レビューのうえ明示的に取り込みます。
 
-[`gpui-pre`](https://gpui-kit.com/docs/installation/#why-the-dependency-is-named-gpui-pre)
-は、Zed の GPUI のバージョンが揃ったスナップショットを公開しています。固定している 0.3.12 パッケージには、Zed のリビジョン `d2a4fb6ded7c470be25d1541281da3882495b65b` が記録されています。
+Zed は GPUI を[独立したリポジトリ](https://github.com/zed-industries/gpui)で開発し、crates.io で公開しています。GPUI Deck は 0.3.0 リリースに固定しています。
 
 上に挙げたコントロールは動作レイヤーに属します。複合コントロールはそのレイヤーを再利用します。Toggle と Collapsible のトリガーは Button を合成し、ToggleGroup は Toggle を合成し、AlertDialog は Dialog を合成します。DropdownMenu と ContextMenu は MenuState、MenuItem、MenuOption、MenuEvent を共有します。それらに共通するメニューの動作は Popover を合成し、異なるのはトリガーのインタラクションと要求される配置だけです。
 `MenuOption::checked(bool)`、`check_state(CheckboxState)`、`radio_checked(bool)` は、アプリケーションが所有する状態をネイティブのメニューセマンティクスに投影します。`MenuSubmenu` はリーフの起動をルートの MenuState 経由でルーティングし、別の選択ストアは追加しません。

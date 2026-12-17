@@ -219,14 +219,6 @@ struct ToastLive<E> {
     live: Option<accesskit::Live>,
 }
 
-impl<E: Element> IntoElement for ToastLive<E> {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl<E: Element> Element for ToastLive<E> {
     type RequestLayoutState = E::RequestLayoutState;
     type PrepaintState = E::PrepaintState;

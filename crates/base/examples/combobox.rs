@@ -1,4 +1,4 @@
-use gpui::{Context, Entity, Subscription, Window, div, prelude::*, px, rgb};
+use gpui::{Context, Entity, Subscription, TaskExt as _, Window, div, prelude::*, px, rgb};
 use gpui_deck::{Combobox, ComboboxList, ComboboxOption, ComboboxState, Root, SearchItem};
 
 struct FrameworkPicker {
@@ -87,7 +87,7 @@ fn main() {
             let screen = cx.new(|cx| FrameworkPicker::new(window, cx));
             cx.new(|cx| Root::new(screen, window, cx))
         })
-        .expect("open window");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

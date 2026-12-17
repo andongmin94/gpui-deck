@@ -223,14 +223,6 @@ fn reveal_delta(
     }
 }
 
-impl IntoElement for RevealViewport {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for RevealViewport {
     type RequestLayoutState = <gpui::Stateful<Div> as Element>::RequestLayoutState;
     type PrepaintState = <gpui::Stateful<Div> as Element>::PrepaintState;

@@ -1,4 +1,4 @@
-use gpui::{Context, Entity, Subscription, Window, div, prelude::*, px, rgb};
+use gpui::{Context, Entity, Subscription, TaskExt as _, Window, div, prelude::*, px, rgb};
 use gpui_deck::{Root, Select, SelectItem, SelectOption, SelectState};
 
 struct TimeZonePicker {
@@ -81,7 +81,7 @@ fn main() {
             let screen = cx.new(TimeZonePicker::new);
             cx.new(|cx| Root::new(screen, window, cx))
         })
-        .expect("open window");
+        .detach_and_log_err(cx);
         cx.activate(true);
     });
 }

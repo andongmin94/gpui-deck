@@ -25,13 +25,13 @@ validation. Catalogue coverage alone is not a claim of shadcn/ui-level completen
 From your Rust application, add the library and install the recipe CLI from crates.io.
 
 ```sh
-cargo add gpui-deck@0.0.5
-cargo install gpui-deck-cli --version 0.0.5 --locked
+cargo add gpui-deck@0.0.6
+cargo install gpui-deck-cli --version 0.0.6 --locked
 gpui-deck add button --to src/ui
 ```
 
-Declare `mod ui;` in your app, and use the matching `gpui-pre` and
-`gpui-pre-platform` dependencies in the [installation guide](https://gpui-deck.andongmin.com/en/docs/installation/).
+Declare `mod ui;` in your app, and use the matching `gpui` and
+`gpui_platform` dependencies in the [installation guide](https://gpui-deck.andongmin.com/en/docs/installation/).
 
 ### Create a preset
 
@@ -39,7 +39,7 @@ Declare `mod ui;` in your app, and use the matching `gpui-pre` and
 Choose Base, Neobrutal or Neumorphism, then adjust the base color, accent, chart
 palette, heading and body fonts, icons and corner radius. Share the URL to reopen
 the same settings. **Get code** gives you a command to create an app that opens
-the same interactive gallery. The library and CLI share release version 0.0.5.
+the same interactive gallery. The library and CLI share release version 0.0.6.
 
 ```sh
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
@@ -446,7 +446,7 @@ HoverCard reuses Popup for rich, noninteractive previews, adding delayed pointer
 transitions and focus-preserving dismissal without a second placement engine.
 
 Later fixes from GPUI Kit v0.9.1 and v0.10.0 were ported selectively, together
-with the gpui-pre 0.3.12 snapshot those releases use: Input IME composition and
+with the gpui-pre 0.3.12 snapshot GPUI Deck used at the time: Input IME composition and
 candidate placement, masked-input IME redaction, grapheme-cluster editing, text
 exposed to assistive technology, and smaller editing and layout fixes; Button
 pointer styles while disabled and secondary presses; Tab into a window with
@@ -456,12 +456,14 @@ Fast were not taken. As upstream main does after v0.10.0 (#4015), Calendar and D
 jiff's civil `Date` and `Weekday` instead of Chrono's, which limits Calendar
 dates to years 1 through 9998.
 
-A second selective port follows GPUI Kit after v1.0.0 (upstream main at `2093014c`),
-still on the gpui-pre 0.3.12 snapshot: committing IME composition on blur, whole-word
+A second selective port follows GPUI Kit after v1.0.0 (upstream main at `2093014c`): committing IME composition on blur, whole-word
 Hangul selection, caret placement in regrouped number masks, stale wrapped rows before
 the first layout, first-frame auto-grow height, line breaks pasted into a single-line
 input, CRLF line deletion, unused Undo/Redo and Escape reaching the parent, zero
 fractions in masks, `NaN` progress, and Select's Expand/Collapse accessibility actions.
+
+Since 0.0.6, GPUI Deck uses Zed's official `gpui` 0.3.0 release instead of the
+`gpui-pre` snapshots. Applications must move to the same release.
 
 Software source is licensed under [Apache-2.0](https://github.com/andongmin94/gpui-deck/blob/main/LICENSE-APACHE). The original
 Longbridge copyright and license notices are retained. Dependencies keep their

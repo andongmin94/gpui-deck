@@ -5,18 +5,18 @@ default-members = ["crates/base", "crates/cli"]
 resolver = "2"
 
 [workspace.package]
-version = "0.0.5"
+version = "0.0.6"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/andongmin94/gpui-deck"
 publish = ["crates-io"]
 
 [workspace.dependencies]
-# Keep the engine family on the exact snapshot used by the source baseline.
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui_platform = { package = "gpui-pre-platform", version = "=0.3.12", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
-gpui_macros = { package = "gpui-pre-macros", version = "=0.3.12" }
-sum-tree = { package = "gpui-pre-sum-tree", version = "=0.3.12" }
+# Keep the engine family on one exact release.
+gpui = { version = "=0.3.0" }
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+gpui_macros = { package = "gpui-macros", version = "=0.3.0" }
+sum-tree = { package = "gpui_sum_tree", version = "=0.3.0" }
 
 anyhow = "1"
 instant = { version = "0.1", features = ["wasm-bindgen"] }

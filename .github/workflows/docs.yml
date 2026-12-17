@@ -68,7 +68,7 @@ jobs:
           def check_gpui_pins(path, deps):
               for name in ("gpui", "gpui_platform"):
                   for key in ("package", "version"):
-                      if deps[name][key] != workspace["dependencies"][name][key]:
+                      if deps[name].get(key) != workspace["dependencies"][name].get(key):
                           raise SystemExit(f"{path}: {name}.{key} must match workspace.dependencies")
 
           template = Path("../crates/cli/templates/dependencies.toml")

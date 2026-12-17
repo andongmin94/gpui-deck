@@ -5,7 +5,7 @@ description: "How the rendering runtime, headless behavior and application prese
 
 | Layer | Implementation and origin | Responsibility |
 | --- | --- | --- |
-| Rendering and application runtime | Zed's GPUI, consumed through the pinned `gpui-pre` snapshot packages | Windows, layout, drawing, text, events, entities, and focus infrastructure |
+| Rendering and application runtime | Zed's GPUI, consumed through the pinned official `gpui` crates | Windows, layout, drawing, text, events, entities, and focus infrastructure |
 | Headless behavior | This repository's `gpui-deck` crate, extracted from Longbridge's `gpui-base` 0.9.0 | Control state, interaction contracts, focus policy, and accessibility semantics |
 | Presentation and composition | Application code, including the copyable `examples/recipes` modules used by `two_styles` | Colors, sizes, icons, component arrangement, and application actions |
 
@@ -16,9 +16,8 @@ already described an unstyled behavior foundation. GPUI Deck builds on that
 work with a narrower public surface and independently maintained state and focus
 contracts. Upstream source changes are reviewed and adopted explicitly.
 
-[`gpui-pre`](https://gpui-kit.com/docs/installation/#why-the-dependency-is-named-gpui-pre)
-publishes version-aligned snapshots of Zed's GPUI. The pinned 0.3.12 package
-records Zed revision `d2a4fb6ded7c470be25d1541281da3882495b65b`.
+Zed develops GPUI in [its own repository](https://github.com/zed-industries/gpui) and publishes
+it on crates.io. GPUI Deck pins the 0.3.0 release.
 
 The controls listed above belong to the behavior layer. Compound controls reuse
 that layer: Toggle and Collapsible triggers compose Button, ToggleGroup composes

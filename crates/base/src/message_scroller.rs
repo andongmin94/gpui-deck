@@ -156,13 +156,6 @@ struct AnchoredArea {
     items: Vec<(ElementId, Rc<Cell<Option<LayoutId>>>)>,
 }
 
-impl IntoElement for AnchoredArea {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for AnchoredArea {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -260,13 +253,6 @@ struct MeasuredItem {
     id: ElementId,
     child: AnyElement,
     layout: Rc<Cell<Option<LayoutId>>>,
-}
-
-impl IntoElement for MeasuredItem {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
 }
 
 impl Element for MeasuredItem {

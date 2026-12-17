@@ -1,11 +1,9 @@
-# Keep the native GPUI engine and platform crates on the same snapshot.
+# Keep the native GPUI engine and platform crates on the same release.
 [dependencies.gpui]
-package = "gpui-pre"
-version = "=0.3.12"
+version = "=0.3.0"
 
 [dependencies.gpui_platform]
-package = "gpui-pre-platform"
-version = "=0.3.12"
+version = "=0.3.0"
 features = ["font-kit", "x11", "wayland", "runtime_shaders"]
 
 [dependencies.gpui-deck]
