@@ -461,6 +461,10 @@ Hangul selection, caret placement in regrouped number masks, stale wrapped rows 
 the first layout, first-frame auto-grow height, line breaks pasted into a single-line
 input, CRLF line deletion, unused Undo/Redo and Escape reaching the parent, zero
 fractions in masks, `NaN` progress, and Select's Expand/Collapse accessibility actions.
+Later Input fixes follow upstream main at `28b6dcf2`: number-mask fraction limits
+without a group separator, case-insensitive search for non-ASCII letters, auto-grow
+height on the first frame after widening, and the Windows and Linux Insert and
+Shift+Delete clipboard shortcuts.
 
 Since 0.0.6, GPUI Deck uses Zed's official `gpui` 0.3.0 release instead of the
 `gpui-pre` snapshots. Applications must move to the same release.

@@ -13,6 +13,9 @@ use super::{
 pub struct SearchMatcher {
     text: Rope,
     pub query: Option<AhoCorasick>,
+    /// The query for a case-insensitive search that is not ASCII, which
+    /// `query` folds only for ASCII letters.
+    unicode_query: Option<regex::Regex>,
     matched_ranges: Rc<Vec<Range<usize>>>,
     current_match_ix: usize,
     replacing: bool,
@@ -332,6 +335,7 @@ impl SearchMatcher {
         Self {
             text: "".into(),
             query: None,
+            unicode_query: None,
             matched_ranges: Rc::new(Vec::new()),
             current_match_ix: 0,
             replacing: false,
@@ -355,6 +359,16 @@ impl SearchMatcher {
                 .build([query])
                 .expect("failed to build input search query")
         });
+        // A query too long to compile within the regex size limit keeps the
+        // ASCII-folding matcher rather than failing the search.
+        self.unicode_query = (case_insensitive && !query.is_ascii())
+            .then(|| {
+                regex::RegexBuilder::new(&regex::escape(query))
+                    .case_insensitive(true)
+                    .build()
+                    .ok()
+            })
+            .flatten();
         self.update_matches();
     }
 
@@ -427,7 +441,10 @@ impl SearchMatcher {
 
     fn update_matches(&mut self) {
         let mut ranges = Vec::new();
-        if let Some(query) = &self.query {
+        if let Some(query) = &self.unicode_query {
+            let text = self.text.to_string();
+            ranges.extend(query.find_iter(&text).map(|found| found.range()));
+        } else if let Some(query) = &self.query {
             let text = self.text.to_string();
             ranges.extend(
                 query
@@ -554,6 +571,20 @@ mod tests {
         assert_eq!(matcher.current_match_index(), 0);
         assert_eq!(matcher.matched_ranges()[0], 4..7);
         assert_eq!(matcher.label(), "1/1");
+    }
+
+    #[test]
+    fn case_insensitive_search_folds_non_ascii_letters() {
+        let mut matcher = SearchMatcher::new();
+        matcher.update(&Rope::from("Привет привет ÄPFEL äpfel"));
+        matcher.update_query("ПРИВЕТ", true);
+        assert_eq!(matcher.len(), 2);
+        matcher.update_query("äpfel", true);
+        assert_eq!(matcher.len(), 2);
+
+        // A case-sensitive search still tells the cases apart.
+        matcher.update_query("привет", false);
+        assert_eq!(matcher.len(), 1);
     }
 
     #[test]
