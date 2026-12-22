@@ -21,7 +21,7 @@ sudo apt-get install --no-install-recommends -y \
 在 [Create](/zh/create) 中选择样式，再从**获取代码**复制命令。生成的项目包含 Cargo 依赖、字体，以及在浏览器中看到的交互式示例。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.7 --locked
+cargo install gpui-deck-cli --version 0.0.8 --locked
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
 cd my-app
 cargo run
@@ -33,7 +33,7 @@ cargo run
 
 ```toml
 [dependencies]
-gpui-deck = "0.0.7"
+gpui-deck = "0.0.8"
 gpui = { version = "=0.3.0" }
 gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 
@@ -51,7 +51,7 @@ GPUI 的各个 crate 固定为 **`=0.3.0`**。更改渲染依赖时，请同时�
 在应用根目录下从 crates.io 安装 CLI，然后将配方复制到 `src/ui`。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.7 --locked
+cargo install gpui-deck-cli --version 0.0.8 --locked
 gpui-deck list
 gpui-deck add data-table avatar --to src/ui
 ```

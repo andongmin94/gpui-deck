@@ -2053,7 +2053,7 @@ dependencies = [
 
 [[package]]
 name = "gpui-deck"
-version = "0.0.7"
+version = "0.0.8"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -2086,7 +2086,7 @@ dependencies = [
 
 [[package]]
 name = "gpui-deck-cli"
-version = "0.0.7"
+version = "0.0.8"
 dependencies = [
  "anyhow",
  "gpui-deck",
@@ -2098,7 +2098,7 @@ dependencies = [
 
 [[package]]
 name = "gpui-deck-web-preview"
-version = "0.0.7"
+version = "0.0.8"
 dependencies = [
  "gpui",
  "gpui-deck",

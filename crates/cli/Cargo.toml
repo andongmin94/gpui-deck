@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
-gpui-deck = { version = "=0.0.7", path = "../base", default-features = false, features = ["recipe-sources"] }
+gpui-deck = { version = "=0.0.8", path = "../base", default-features = false, features = ["recipe-sources"] }
 serde.workspace = true
 serde_json.workspace = true
 tempfile = "3"

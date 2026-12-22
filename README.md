@@ -25,8 +25,8 @@ validation. Catalogue coverage alone is not a claim of shadcn/ui-level completen
 From your Rust application, add the library and install the recipe CLI from crates.io.
 
 ```sh
-cargo add gpui-deck@0.0.7
-cargo install gpui-deck-cli --version 0.0.7 --locked
+cargo add gpui-deck@0.0.8
+cargo install gpui-deck-cli --version 0.0.8 --locked
 gpui-deck add button --to src/ui
 ```
 
@@ -39,7 +39,7 @@ Declare `mod ui;` in your app, and use the matching `gpui` and
 Choose Base, Neobrutal or Neumorphism, then adjust the base color, accent, chart
 palette, heading and body fonts, icons and corner radius. Share the URL to reopen
 the same settings. **Get code** gives you a command to create an app that opens
-the same interactive gallery. The library and CLI share release version 0.0.7.
+the same interactive gallery. The library and CLI share release version 0.0.8.
 
 ```sh
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small

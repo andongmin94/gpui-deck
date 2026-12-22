@@ -21,7 +21,7 @@ sudo apt-get install --no-install-recommends -y \
 [Create](/ja/create) でスタイルを選び、**コードを取得** からコマンドをコピーします。新しいプロジェクトには Cargo の依存関係、フォント、ブラウザで確認したギャラリーが含まれます。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.7 --locked
+cargo install gpui-deck-cli --version 0.0.8 --locked
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
 cd my-app
 cargo run
@@ -33,7 +33,7 @@ cargo run
 
 ```toml
 [dependencies]
-gpui-deck = "0.0.7"
+gpui-deck = "0.0.8"
 gpui = { version = "=0.3.0" }
 gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 
@@ -50,7 +50,7 @@ GPUI の各クレートは **`=0.3.0`** に固定されています。レンダ�
 アプリのルートで crates.io から CLI をインストールし、レシピを `src/ui` にコピーします。
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.7 --locked
+cargo install gpui-deck-cli --version 0.0.8 --locked
 gpui-deck list
 gpui-deck add data-table avatar --to src/ui
 ```

@@ -23,7 +23,7 @@ sudo apt-get install --no-install-recommends -y \
 [Create](/ko/create)에서 스타일을 고르고 **코드 받기**의 명령을 복사하세요. 새 프로젝트에는 Cargo 의존성과 글꼴, 브라우저에서 본 갤러리가 함께 들어갑니다.
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.7 --locked
+cargo install gpui-deck-cli --version 0.0.8 --locked
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
 cd my-app
 cargo run
@@ -35,7 +35,7 @@ cargo run
 
 ```toml
 [dependencies]
-gpui-deck = "0.0.7"
+gpui-deck = "0.0.8"
 gpui = { version = "=0.3.0" }
 gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 
@@ -55,7 +55,7 @@ GPUI 크레이트는 **`=0.3.0`**으로 고정되어 있습니다. 렌더링 의
 앱 루트에서 crates.io의 CLI를 설치하고 레시피를 `src/ui`에 복사합니다.
 
 ```sh
-cargo install gpui-deck-cli --version 0.0.7 --locked
+cargo install gpui-deck-cli --version 0.0.8 --locked
 gpui-deck list
 gpui-deck add data-table avatar --to src/ui
 ```
