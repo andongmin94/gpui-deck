@@ -25,8 +25,8 @@ validation. Catalogue coverage alone is not a claim of shadcn/ui-level completen
 From your Rust application, add the library and install the recipe CLI from crates.io.
 
 ```sh
-cargo add gpui-deck@0.0.8
-cargo install gpui-deck-cli --version 0.0.8 --locked
+cargo add gpui-deck@0.0.9
+cargo install gpui-deck-cli --version 0.0.9 --locked
 gpui-deck add button --to src/ui
 ```
 
@@ -39,7 +39,8 @@ Declare `mod ui;` in your app, and use the matching `gpui` and
 Choose Base, Neobrutal or Neumorphism, then adjust the base color, accent, chart
 palette, heading and body fonts, icons and corner radius. Share the URL to reopen
 the same settings. **Get code** gives you a command to create an app that opens
-the same interactive gallery. The library and CLI share release version 0.0.8.
+the same interactive gallery. The library and CLI share release version 0.0.9.
+The [changelog](https://github.com/andongmin94/gpui-deck/blob/main/CHANGELOG.md) lists what changed in each release.
 
 ```sh
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
@@ -134,6 +135,7 @@ The login manifest includes the same button, input and palette source as the sta
 | **Popover** | Non-modal open/close state, corner or collision-aware side/alignment placement, focus, outside dismissal, and Escape | Trigger, popup contents, and surface styling |
 | **DropdownMenu** | Plain, checked/mixed/radio and nested commands, keyboard navigation that scrolls the active row into view, leaf dispatch, dismissal and focus | Trigger, menu surface, command rendering, and controlled checked values |
 | **ContextMenu** | Secondary-click, touch long-press or keyboard opening, pointer placement, and the shared menu tree's commands, navigation, dismissal, and focus | Focusable target, menu surface, command rendering, and controlled checked values |
+| **PopupMenu** | The same commands opened at a position for another control, such as an Input's context menu, with focus returned to it | Menu surface, command rendering, and the control's request |
 | **Command** | Ranked fuzzy text search, enabled-result navigation, pointer/Enter action dispatch, and highlighted-result scrolling | Query frame, result rows, empty state, and optional Dialog composition |
 | **Dialog** | Open/close state, native modal metadata, background input isolation, initial focus, dismissal, and focus restoration | Backdrop, popup, title, description, and close control |
 | **AlertDialog** | Dialog's modal lifecycle with alert semantics and blocked backdrop dismissal | Decision text, cancellation control, and explicit application confirmation |
@@ -404,6 +406,18 @@ Native Korean/CJK IME composition and candidate windows, screen-reader interacti
 mixed-DPI displays, and the visual appearance of both styles still require manual
 validation on a real desktop. These checks have not been completed for this
 initial version. Performance claims also require measurements of the actual app.
+
+## Release
+
+1. Describe user-visible changes under **Unreleased** in `CHANGELOG.md`, then run
+   `python3 docs/scripts/prepare-release.py <version>` (Python 3.11+). It sets the
+   version everywhere and dates the changelog section. Review the diff.
+2. Commit and push to `main`, then wait for the Verify and Docs workflows. Verify also
+   rejects yanked crates in `Cargo.lock` (`python3 docs/scripts/check-yanked.py`).
+3. Run `cargo publish -p gpui-deck --locked`, then `cargo publish -p gpui-deck-cli --locked`.
+4. Tag the published commit `gpui-deck-v<version>` and push only that tag. Plain
+   `v<version>` tags in a clone belong to the upstream GPUI Kit, so do not use
+   `git push --tags`.
 
 ## Source and license
 
