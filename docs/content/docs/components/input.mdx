@@ -1,0 +1,116 @@
+---
+title: Input
+description: "Single-line editing with selection, clipboard, undo, input methods, masks, validation and an application-built context menu."
+---
+
+`Input::new(&state)` renders one line of the retained editing engine. Construct
+`InputState::new(window, cx)` once and keep it outside the render path. Several
+lines use [Textarea](/en/docs/components/textarea/) with the same events,
+accessibility and context menu.
+
+```rust
+let title = cx.new(|cx| {
+    let mut state = InputState::new(window, cx).placeholder("Untitled");
+    state.set_accessibility(
+        InputAccessibility::new(Some(Role::TextInput)).with_label(Some("Title".into())),
+    );
+    state
+});
+```
+
+An input without an `InputAccessibility` has no native role or name. Set one, or
+connect the input to a [Field](/en/docs/components/field/), which supplies them
+from its label. The visible placeholder is not announced; repeat it with
+`with_placeholder` when it carries information.
+
+Wrap the renderer in `InputBase` for the application-owned frame. Text, caret and
+selection colors come from `Theme::global_mut(cx).input_colors`.
+
+## State
+
+| Method | Behavior |
+| --- | --- |
+| `default_value`, `value`, `set_value` | Initial, current and replaced text. `set_value` clears the undo history and emits no `Change` |
+| `masked(true)` | Hides the text and keeps it out of the clipboard |
+| `mask_pattern`, `unmask_value` | Formats while typing, and reads the text without the formatting |
+| `pattern`, `validate` | Reject an edit whose result does not match |
+| `clean_on_escape()` | Escape clears a non-empty input. An empty one leaves the key to its parent |
+| `set_disabled`, `set_readonly` | Block user edits; a read-only input keeps focus, selection and copying |
+
+## Events and input methods
+
+`InputEvent` reports `Change`, `PressEnter`, `Focus` and `Blur`. While a Hangul
+syllable or another input-method text is being composed, `value()` already
+contains it but `Change` waits until it is committed. Subscribe to `Change` for
+saving. Observe the state instead for a search that follows each keystroke:
+
+```rust
+cx.subscribe(&title, |this, _, event, cx| {
+    if matches!(event, InputEvent::Change) {
+        this.save(cx);
+    }
+});
+cx.observe(&search, |this, search, cx| {
+    let query = search.read(cx).value();
+    this.filter(&query, cx);
+});
+```
+
+Moving focus away commits the composition.
+
+## Context menu
+
+The library has no default menu because its commands need your labels and
+surface. `on_context_menu` runs for a right click, Shift-F10, the Menu key and
+the native ShowContextMenu accessibility action. Without a handler, those keys
+reach the parent.
+
+```rust
+let menu = cx.new(|cx| {
+    MenuState::new(
+        [
+            MenuItem::new("cut", "Cut"),
+            MenuItem::new("copy", "Copy"),
+            MenuItem::new("paste", "Paste"),
+            MenuItem::new("select-all", "Select all"),
+        ],
+        cx,
+    )
+});
+let (edit_menu, focus) = (menu.clone(), title.focus_handle(cx));
+title.update(cx, |title, _| {
+    title.on_context_menu(move |capabilities, position, window, cx| {
+        let (copy, edit) = (capabilities.is_copyable(), capabilities.is_editable());
+        edit_menu.update(cx, |menu, cx| {
+            menu.set_item_disabled(0, !copy || !edit, window, cx);
+            menu.set_item_disabled(1, !copy, window, cx);
+            menu.set_item_disabled(2, !edit, window, cx);
+            menu.open_for(&focus, position, window, cx);
+        });
+    });
+});
+cx.subscribe_in(&menu, window, |_, _, event, window, cx| {
+    let MenuEvent::Action(command) = event;
+    match command.as_ref() {
+        "cut" => window.dispatch_action(Box::new(input::Cut), cx),
+        "copy" => window.dispatch_action(Box::new(input::Copy), cx),
+        "paste" => window.dispatch_action(Box::new(input::Paste), cx),
+        _ => window.dispatch_action(Box::new(input::SelectAll), cx),
+    }
+});
+```
+
+Mount its host once, in the same view:
+
+```rust
+PopupMenu::new("edit-menu", &menu)
+    .accessibility_label("Edit")
+    .content(menu_surface)
+```
+
+`menu_surface` holds `MenuOption::new(&menu, index)` elements as in
+[Dropdown Menu](/en/docs/components/dropdown-menu/). `open_for` returns focus to
+the input before the command is emitted, so the dispatched action edits that
+input, and the selection stays visible while the menu is open. One menu can serve
+several inputs. For inputs inside a Dialog, mount the `PopupMenu` inside that
+dialog's popup.

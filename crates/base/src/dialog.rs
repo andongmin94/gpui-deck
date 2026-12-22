@@ -126,6 +126,10 @@ pub(crate) fn init(cx: &mut App) {
 /// The host supplies viewport geometry and focus containment. Applications
 /// supply the backdrop, popup, accessible name, and every visual style. Mount
 /// the application inside [`crate::Root`] for Tab/Shift-Tab containment.
+///
+/// While open, focus that moves behind the dialog returns to it, and controls
+/// there ignore accessibility actions. A [`crate::Toast`] stays reachable. Mount
+/// popups for the dialog's own controls inside its popup.
 #[derive(IntoElement)]
 pub struct Dialog {
     state: Entity<DialogState>,
@@ -204,6 +208,7 @@ impl RenderOnce for Dialog {
         }
         let focus = self.state.read(cx).focus_handle().clone();
         let entity_id = self.state.entity_id();
+        crate::modal::track(entity_id, &focus, window, cx);
         let viewport = window.viewport_size();
         let escape_state = self.state.clone();
         let backdrop_state = self.state;

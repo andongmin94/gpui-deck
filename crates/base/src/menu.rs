@@ -33,7 +33,7 @@ pub(crate) fn init(cx: &mut App) {
     ]);
 }
 
-/// One command in a menu's fixed, ordered collection. Values must be unique.
+/// One command in a menu's ordered collection. Values must be unique.
 #[derive(Clone, Debug)]
 pub struct MenuItem {
     value: SharedString,
@@ -96,7 +96,7 @@ pub enum MenuEvent {
 /// events. It never stores a selected value: repeated activation of the same
 /// command emits an event each time.
 ///
-/// Keep its matching [`crate::DropdownMenu`], [`crate::ContextMenu`],
+/// Keep its matching [`crate::DropdownMenu`], [`crate::ContextMenu`], [`crate::PopupMenu`],
 /// [`crate::MenubarMenu`] or [`MenuSubmenu`] mounted while closed and host the app
 /// in [`crate::Root`]. Empty and all-disabled collections may open, but cannot
 /// emit commands. Menu options are not individual Tab stops.
@@ -195,7 +195,7 @@ impl MenuState {
         self.popover.read(cx).is_disabled()
     }
 
-    /// The button or context target's focus handle.
+    /// The focus handle of the button or target that focus returns to.
     pub fn focus_handle(&self) -> &FocusHandle {
         &self.focus
     }
@@ -243,6 +243,52 @@ impl MenuState {
         self.popover
             .update(cx, |state, cx| state.set_disabled(disabled, window, cx));
         cx.notify();
+    }
+
+    /// Changes whether the command at `index` can run, for example before opening
+    /// an edit menu whose Copy depends on the selection.
+    pub fn set_item_disabled(
+        &mut self,
+        index: usize,
+        disabled: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.items[index].disabled == disabled {
+            return;
+        }
+        self.items[index].disabled = disabled;
+        if disabled && self.highlighted == Some(index) {
+            if let Some(submenu) = self.items[index].submenu.clone() {
+                submenu.update(cx, |menu, cx| menu.close(window, cx));
+                self.content_focus.focus(window, cx);
+            }
+            self.highlighted = self.edge(false);
+            self.reveal_highlight = true;
+        }
+        cx.notify();
+        window.refresh();
+    }
+
+    /// Opens a [`crate::PopupMenu`] at a window position, on behalf of `target`.
+    ///
+    /// Focus returns to `target` when the menu closes, before its command is
+    /// emitted. One menu can serve several targets, one at a time. Opening an
+    /// already open menu moves it.
+    pub fn open_for(
+        &mut self,
+        target: &FocusHandle,
+        position: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.is_disabled(cx) {
+            return;
+        }
+        self.focus = target.clone();
+        self.popover
+            .update(cx, |popover, _| popover.set_return_focus(target));
+        self.open_at_position(position, window, cx);
     }
 
     /// Opens with the first enabled command highlighted.
@@ -624,7 +670,7 @@ pub(crate) fn menu_content_with_direction(
 ///
 /// Highlighted options expose the menu's active descendant without becoming
 /// individual Tab stops. Read [`MenuState::highlighted_index`] to style
-/// the keyboard/pointer cursor; disabled state comes from its fixed item.
+/// the keyboard/pointer cursor; disabled state comes from its item.
 #[derive(IntoElement)]
 pub struct MenuOption {
     state: Entity<MenuState>,

@@ -142,7 +142,11 @@ impl RenderOnce for ContextMenu {
                     keyboard.update(cx, |state, cx| state.open(window, cx));
                 })
                 .on_a11y_action(AccessibleAction::ShowContextMenu, move |_, window, cx| {
-                    accessible.update(cx, |state, cx| state.open(window, cx));
+                    accessible.update(cx, |state, cx| {
+                        if !crate::modal::is_inert(state.focus_handle(), window, cx) {
+                            state.open(window, cx);
+                        }
+                    });
                 })
                 .relative()
                 .child(crate::long_press::long_press_region(

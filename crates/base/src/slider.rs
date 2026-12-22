@@ -631,17 +631,28 @@ impl RenderOnce for SliderThumb {
                     cx.new(|_| drag.clone())
                 })
                 .on_a11y_action(AccessibleAction::Increment, move |_, window, cx| {
-                    increment.update(cx, |state, cx| state.step_by(index, 1., window, cx));
+                    increment.update(cx, |state, cx| {
+                        if !crate::modal::is_inert(&state.focus[index], window, cx) {
+                            state.step_by(index, 1., window, cx);
+                        }
+                    });
                 })
                 .on_a11y_action(AccessibleAction::Decrement, move |_, window, cx| {
-                    decrement.update(cx, |state, cx| state.step_by(index, -1., window, cx));
+                    decrement.update(cx, |state, cx| {
+                        if !crate::modal::is_inert(&state.focus[index], window, cx) {
+                            state.step_by(index, -1., window, cx);
+                        }
+                    });
                 })
                 .on_a11y_action(
                     AccessibleAction::SetValue,
                     move |data, window, cx| {
                         if let Some(accesskit::ActionData::NumericValue(value)) = data {
                             set_value.update(cx, |state, cx| {
-                                if !state.disabled && value.is_finite() {
+                                if !state.disabled
+                                    && value.is_finite()
+                                    && !crate::modal::is_inert(&state.focus[index], window, cx)
+                                {
                                     let value =
                                         value.clamp(state.min as f64, state.max as f64) as f32;
                                     state.set_thumb_value(index, value, window, cx);

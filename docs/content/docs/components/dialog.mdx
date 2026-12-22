@@ -22,5 +22,8 @@ mounted under Root so Tab and Shift-Tab remain in the active dialog.
 
 The existing state owns opening, initial focus, Escape and return focus. Backdrop
 press dismissal is provided when a backdrop is supplied and enabled; omitting
-that visual element still keeps background controls inert. Popover is non-modal
+that visual element still keeps background controls inert. Focus that moves behind
+an open dialog returns to it, and library controls there ignore accessibility
+actions; a Toast stays reachable. Mount popups for the dialog's own controls inside
+its popup. Popover is non-modal
 and does not set the modal flag. AlertDialog, Drawer and Sheet reuse Dialog.

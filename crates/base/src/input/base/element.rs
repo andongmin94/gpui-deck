@@ -1926,6 +1926,9 @@ impl<M: InputModeKind> TextElement<M> {
                     .aria_label(token.token().label().clone())
                     .on_a11y_action(gpui::AccessibleAction::Click, move |_, window, cx| {
                         let state = accessible_state.read(cx);
+                        if crate::modal::is_inert(&state.focus_handle, window, cx) {
+                            return;
+                        }
                         let activation = state
                             .token_spans()
                             .iter()

@@ -23,7 +23,7 @@ use sum_tree::Bias;
 use unicode_segmentation::*;
 
 use super::{
-    DisplayMap, InputContextMenuCapabilities, InputEditorStyle, MASK_CHAR, MaskPattern, NativeMenu,
+    DisplayMap, InputContextMenuCapabilities, InputEditorStyle, MASK_CHAR, MaskPattern,
     WrappingIndent,
     blink_cursor::BlinkCursor,
     change::Change,
@@ -579,9 +579,8 @@ pub struct InputBaseState<M: InputModeKind> {
     /// Diagnostic currently requested by pointer hover; applications render it.
     pub(super) diagnostic_popover: Option<Rc<crate::input::DiagnosticEntry>>,
 
-    context_menu_handler: Option<
-        Rc<dyn Fn(NativeMenu, InputContextMenuCapabilities, Point<Pixels>, &mut Window, &mut App)>,
-    >,
+    context_menu_handler:
+        Option<Rc<dyn Fn(InputContextMenuCapabilities, Point<Pixels>, &mut Window, &mut App)>>,
     pending_context_menu: Option<(Point<Pixels>, usize)>,
     context_menu_offset: Option<usize>,
 
@@ -967,13 +966,19 @@ impl<M: InputModeKind> InputBaseState<M> {
         cx.notify();
     }
 
+    /// Opens a menu for a right click, Shift-F10, the Menu key, or the native
+    /// ShowContextMenu accessibility action. Without a handler there is no menu.
+    ///
+    /// The handler receives what the menu can offer and the window position to
+    /// open it at. It runs with the input released, so it can read the input.
+    /// Open a [`crate::PopupMenu`] with [`crate::MenuState::open_for`] and
+    /// dispatch [`crate::input::Cut`], [`crate::input::Copy`],
+    /// [`crate::input::Paste`] or [`crate::input::SelectAll`] for its commands.
     pub fn on_context_menu(
         &mut self,
-        handler: Rc<
-            dyn Fn(NativeMenu, InputContextMenuCapabilities, Point<Pixels>, &mut Window, &mut App),
-        >,
+        handler: impl Fn(InputContextMenuCapabilities, Point<Pixels>, &mut Window, &mut App) + 'static,
     ) {
-        self.context_menu_handler = Some(handler);
+        self.context_menu_handler = Some(Rc::new(handler));
     }
 
     /// Keeps the selection highlighted while this popup or one of its children has focus.
@@ -1126,12 +1131,8 @@ impl<M: InputModeKind> InputBaseState<M> {
         }
     }
 
-    /// Sets whether the context menu that shows on right-click is enabled.
-    ///
-    /// The context menu is enabled by default. Disabling it turns off the
-    /// right-click menu entirely, including a custom menu set on the element.
-    /// A custom menu already replaces the built-in one, so keep this enabled
-    /// to show only your own items.
+    /// Sets whether the menu from [`Self::on_context_menu`] can open. Enabled by
+    /// default.
     pub fn context_menu(mut self, enable: bool) -> Self {
         self.enable_context_menu = enable;
         self
@@ -1214,8 +1215,19 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     fn handle_accessibility_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.disabled {
+        if !self.disabled && !crate::modal::is_inert(&self.focus_handle, window, cx) {
             self.focus(window, cx);
+        }
+    }
+
+    fn handle_accessibility_show_context_menu(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !crate::modal::is_inert(&self.focus_handle, window, cx) {
+            self.focus(window, cx);
+            self.show_context_menu(window, cx);
         }
     }
 
@@ -1229,7 +1241,7 @@ impl<M: InputModeKind> InputBaseState<M> {
             return;
         };
         // The action may have been queued before editability changed.
-        if self.is_editable() {
+        if self.is_editable() && !crate::modal::is_inert(&self.focus_handle, window, cx) {
             self.replace_all(value.to_string(), window, cx);
         }
     }
@@ -2634,7 +2646,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         cx.propagate();
     }
 
-    /// Show the right-click context menu as a native OS menu.
+    /// Hands a right click to the application's context menu.
     pub(crate) fn handle_right_click_menu(
         &mut self,
         position: Point<Pixels>,
@@ -2724,7 +2736,7 @@ impl<M: InputModeKind> InputBaseState<M> {
                     return;
                 }
                 let previous_focus = window.focused(cx);
-                handler(NativeMenu::new(), capabilities, position, window, cx);
+                handler(capabilities, position, window, cx);
                 // A drawn menu takes focus synchronously; native menus leave it
                 // on the input. Capture it here rather than in the handler.
                 input
@@ -5410,6 +5422,21 @@ impl<M: InputModeKind> Render for InputBaseState<M> {
                             });
                         }
                     })
+                    .when(
+                        self.context_menu_handler.is_some()
+                            && self.enable_context_menu
+                            && !self.disabled,
+                        |this| {
+                            this.on_a11y_action(gpui::AccessibleAction::ShowContextMenu, {
+                                let entity = entity.clone();
+                                move |_, window, cx| {
+                                    entity.update(cx, |state, cx| {
+                                        state.handle_accessibility_show_context_menu(window, cx)
+                                    });
+                                }
+                            })
+                        },
+                    )
                     .when(self.is_editable(), |this| {
                         this.on_a11y_action(gpui::AccessibleAction::SetValue, {
                             let entity = entity.clone();
@@ -7540,6 +7567,63 @@ mod tests {
     }
 
     #[gpui::test]
+    fn accessibility_actions_stop_at_an_open_dialog(cx: &mut TestAppContext) {
+        struct Page {
+            input: Entity<crate::input::InputState>,
+            dialog: Entity<crate::DialogState>,
+        }
+        impl Render for Page {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .child(self.input.clone())
+                    .child(crate::Dialog::new(&self.dialog))
+            }
+        }
+
+        cx.update(crate::init);
+        let (page, cx) = cx.add_window_view(|window, cx| Page {
+            input: cx.new(|cx| crate::input::InputState::new(window, cx).default_value("kept")),
+            dialog: cx.new(crate::DialogState::new),
+        });
+        let (input, dialog) =
+            page.read_with(cx, |page, _| (page.input.clone(), page.dialog.clone()));
+        let opened = Rc::new(Cell::new(0));
+        input.update(cx, |state, _| {
+            let opened = opened.clone();
+            state.on_context_menu(move |_, _, _, _| opened.set(opened.get() + 1));
+        });
+        for (open, value, menus) in [(true, "kept", 0), (false, "changed", 1)] {
+            cx.update(|window, cx| {
+                dialog.update(cx, |dialog, cx| {
+                    if open {
+                        dialog.open(window, cx)
+                    } else {
+                        dialog.close(window, cx)
+                    }
+                });
+                window.draw(cx).clear(cx);
+            });
+            cx.update(|window, cx| {
+                input.update(cx, |state, cx| {
+                    state.handle_accessibility_focus(window, cx);
+                    assert_eq!(state.focus_handle.is_focused(window), !open);
+                    let changed = gpui::accesskit::ActionData::Value("changed".into());
+                    state.handle_accessibility_set_value(Some(&changed), window, cx);
+                    assert_eq!(state.value(), value);
+                });
+                window.draw(cx).clear(cx);
+            });
+            cx.update(|window, cx| {
+                input.update(cx, |state, cx| {
+                    state.handle_accessibility_show_context_menu(window, cx)
+                });
+            });
+            cx.run_until_parked();
+            assert_eq!(opened.get(), menus);
+        }
+    }
+
+    #[gpui::test]
     fn context_menu_handler_is_deferred_and_respects_disabled(cx: &mut TestAppContext) {
         use std::{cell::Cell, rc::Rc};
         cx.update(crate::init);
@@ -7547,24 +7631,20 @@ mod tests {
         let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
         let input = input_view.input;
         let calls = Rc::new(Cell::new(0usize));
-        let items = Rc::new(Cell::new(0usize));
         let menu_focus = cx.update(|_, cx| cx.focus_handle());
 
         cx.update(|window, cx| {
             input.update(cx, |state, cx| {
                 let calls2 = calls.clone();
-                let items2 = items.clone();
                 let menu_focus = menu_focus.clone();
-                state.on_context_menu(Rc::new(move |menu, _, _, window, cx| {
+                state.on_context_menu(move |_, _, window, cx| {
                     calls2.set(calls2.get() + 1);
-                    items2.set(menu.items.len());
                     menu_focus.focus(window, cx);
-                }));
+                });
                 state.handle_right_click_menu(point(px(0.), px(0.)), 0, window, cx);
             })
         });
         assert_eq!(calls.get(), 1);
-        assert_eq!(items.get(), 0);
         input.read_with(&cx, |state, _| {
             assert_eq!(
                 state
@@ -7611,9 +7691,9 @@ mod tests {
                 state.set_value("hello", window, cx);
                 let weak = cx.weak_entity();
                 let cursor = cursor.clone();
-                state.on_context_menu(Rc::new(move |_, _, _, _, cx| {
+                state.on_context_menu(move |_, _, _, cx| {
                     cursor.set(weak.upgrade().map(|input| input.read(cx).cursor()));
-                }));
+                });
                 state.handle_right_click_menu(point(px(0.), px(0.)), 2, window, cx);
             })
         });
@@ -7636,12 +7716,12 @@ mod tests {
                 state.select_all(window, cx);
                 let weak = cx.weak_entity();
                 let seen = seen.clone();
-                state.on_context_menu(Rc::new(move |_, _, _, _, cx| {
+                state.on_context_menu(move |_, _, _, cx| {
                     seen.set(weak.upgrade().map(|input| {
                         let input = input.read(cx);
                         (input.cursor(), input.context_menu_offset())
                     }));
-                }));
+                });
                 // A right-click inside the selection keeps the cursor at its end.
                 state.handle_right_click_menu(point(px(0.), px(0.)), 2, window, cx);
             })
@@ -7664,9 +7744,9 @@ mod tests {
                 assert!(!state.show_context_menu(window, cx));
 
                 let opened = opened.clone();
-                state.on_context_menu(Rc::new(move |_, capabilities, position, _, _| {
+                state.on_context_menu(move |capabilities, position, _, _| {
                     opened.set(Some((position, capabilities.has_selection())));
-                }));
+                });
                 state.set_value("one\ntwo three", window, cx);
                 state.focus(window, cx);
                 state.set_selected_range(8..13, cx);
@@ -7739,7 +7819,7 @@ mod tests {
         // A read-only input still offers Copy.
         input.update(cx, |state, cx| {
             let opened = opened.clone();
-            state.on_context_menu(Rc::new(move |_, _, _, _, _| opened.set(opened.get() + 1)));
+            state.on_context_menu(move |_, _, _, _| opened.set(opened.get() + 1));
             state.set_readonly(true, cx);
         });
         cx.simulate_keystrokes("shift-f10");

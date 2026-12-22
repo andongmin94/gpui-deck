@@ -608,6 +608,7 @@ impl RenderOnce for Select {
                 )
             });
 
+        let action_focus = focus.clone();
         self.base
             .role(Role::ComboBox)
             .aria_expanded(open)
@@ -625,7 +626,12 @@ impl RenderOnce for Select {
             .when(!disabled, |this| {
                 let expand_state = accessible_state.clone();
                 let collapse_state = accessible_state.clone();
+                let expand_focus = action_focus.clone();
+                let collapse_focus = action_focus.clone();
                 this.on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
+                    if crate::modal::is_inert(&action_focus, window, cx) {
+                        return;
+                    }
                     accessible_state.update(cx, |state, cx| {
                         if state.is_open() {
                             state.close(window, cx);
@@ -637,12 +643,16 @@ impl RenderOnce for Select {
                 // Windows offers ExpandCollapse instead of Invoke for a combo box.
                 // Opening an open list or closing a closed one changes nothing.
                 .on_a11y_action(AccessibleAction::Expand, move |_, window, cx| {
-                    expand_state.update(cx, |state, cx| state.open(window, cx));
+                    if !crate::modal::is_inert(&expand_focus, window, cx) {
+                        expand_state.update(cx, |state, cx| state.open(window, cx));
+                    }
                 })
                 .on_a11y_action(
                     AccessibleAction::Collapse,
                     move |_, window, cx| {
-                        collapse_state.update(cx, |state, cx| state.close(window, cx));
+                        if !crate::modal::is_inert(&collapse_focus, window, cx) {
+                            collapse_state.update(cx, |state, cx| state.close(window, cx));
+                        }
                     },
                 )
             })

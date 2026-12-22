@@ -53,7 +53,7 @@ GPUI Deck 记录了 **42 个公开的库组件族和 23 个可复制的
 | Collapsible | Available | 一个保留状态的展开区、Button 触发器、仅激活的内容，以及内容关闭时的焦点处理。 |
 | Combobox | Available | 可编辑的单选/多选、分组结果、可移除的已选值，以及可替换且能保留原生查询/焦点/IME 和仍存在选项的条目。数据获取和请求顺序仍归应用负责；不支持自由输入的值，也没有网络管理器。 |
 | Command | Available | 可替换的命令项、具名的结果分组、按顺序排序的（模糊）匹配，词首优先且分组连续，键盘/指针动作以及 Dialog 组合。替换条目时会保留原生查询和仍存在的高亮项；数据获取归应用负责。 |
-| Context Menu | Available | 右键和键盘打开、可聚焦的目标、共享的普通/勾选/混合/单选命令，以及带叶子项派发、关闭和焦点恢复的嵌套子菜单。值归应用所有。触摸长按会在按压位置打开菜单。目标内容不可交互。 |
+| Context Menu | Available | 右键和键盘打开、可聚焦的目标、共享的普通/勾选/混合/单选命令，以及带叶子项派发、关闭和焦点恢复的嵌套子菜单。值归应用所有。触摸长按会在按压位置打开菜单。目标内容不可交互。 Input 可通过 PopupMenu 在指定位置打开相同的菜单。 |
 | Dialog | Available | 模态的打开/关闭、原生模态标志、无论有无装饰性背景都隔离背景的指针/滚轮、初始焦点、焦点约束、关闭和返回焦点；应用提供其界面和内容。 |
 | Direction | Available | 限定作用域的 `DirectionProvider`、嵌套覆盖、逻辑行布局，以及 Tabs、RadioGroup、ToggleGroup、Slider、Carousel、Chart、Menubar 和 NavigationMenu 继承的水平导航。Slider 的指针几何也会镜像。应用布局使用 `Direction::row`；GPUI 负责文本整形和编辑。 |
 | Dropdown Menu | Available | 通过 Button 进入共享菜单、由应用控制的勾选/混合/单选语义、已启用项导航、单字符搜索以及嵌套子菜单导航。叶子项激活会先关闭整个菜单树，再发出一个根动作；没有第二个选择存储。 |

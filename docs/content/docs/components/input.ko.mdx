@@ -1,0 +1,113 @@
+---
+title: Input
+description: "선택, 클립보드, 실행 취소, 입력기, 마스크, 검증과 애플리케이션이 만드는 컨텍스트 메뉴를 갖춘 한 줄 편집입니다."
+---
+
+`Input::new(&state)`는 유지되는 편집 엔진을 한 줄로 렌더링합니다.
+`InputState::new(window, cx)`는 한 번만 생성하고 렌더 경로 바깥에 둡니다. 여러 줄은
+같은 이벤트, 접근성, 컨텍스트 메뉴를 쓰는
+[Textarea](/ko/docs/components/textarea/)를 사용합니다.
+
+```rust
+let title = cx.new(|cx| {
+    let mut state = InputState::new(window, cx).placeholder("Untitled");
+    state.set_accessibility(
+        InputAccessibility::new(Some(Role::TextInput)).with_label(Some("Title".into())),
+    );
+    state
+});
+```
+
+`InputAccessibility`가 없는 입력에는 네이티브 역할과 이름이 없습니다. 직접 지정하거나,
+레이블에서 이를 제공하는 [Field](/ko/docs/components/field/)에 연결합니다. 화면의
+플레이스홀더는 읽어 주지 않으므로, 필요한 정보라면 `with_placeholder`로 다시 지정합니다.
+
+애플리케이션이 소유하는 프레임은 렌더러를 `InputBase`로 감싸 만듭니다. 글자, 캐럿,
+선택 색은 `Theme::global_mut(cx).input_colors`에서 가져옵니다.
+
+## 상태
+
+| 메서드 | 동작 |
+| --- | --- |
+| `default_value`, `value`, `set_value` | 초기 텍스트, 현재 텍스트, 텍스트 교체. `set_value`는 실행 취소 기록을 지우고 `Change`를 보내지 않습니다 |
+| `masked(true)` | 텍스트를 가리고 클립보드로 나가지 않게 합니다 |
+| `mask_pattern`, `unmask_value` | 입력하는 동안 서식을 적용하고, 서식을 뺀 텍스트를 읽습니다 |
+| `pattern`, `validate` | 결과가 맞지 않는 편집을 거부합니다 |
+| `clean_on_escape()` | 텍스트가 있으면 Escape로 지웁니다. 비어 있으면 키를 부모에게 넘깁니다 |
+| `set_disabled`, `set_readonly` | 사용자 편집을 막습니다. 읽기 전용 입력은 포커스, 선택, 복사를 유지합니다 |
+
+## 이벤트와 입력기
+
+`InputEvent`는 `Change`, `PressEnter`, `Focus`, `Blur`를 알립니다. 한글 음절처럼
+입력기로 조합 중인 텍스트는 `value()`에 이미 들어 있지만, `Change`는 확정될 때까지
+기다립니다. 저장에는 `Change`를 구독합니다. 키를 누를 때마다 따라가는 검색에는 상태를
+관찰합니다.
+
+```rust
+cx.subscribe(&title, |this, _, event, cx| {
+    if matches!(event, InputEvent::Change) {
+        this.save(cx);
+    }
+});
+cx.observe(&search, |this, search, cx| {
+    let query = search.read(cx).value();
+    this.filter(&query, cx);
+});
+```
+
+포커스가 다른 곳으로 옮겨 가면 조합 중인 텍스트가 확정됩니다.
+
+## 컨텍스트 메뉴
+
+명령에 애플리케이션의 레이블과 표면이 필요하므로 라이브러리에는 기본 메뉴가 없습니다.
+`on_context_menu`는 우클릭, Shift-F10, Menu 키, 네이티브 ShowContextMenu 접근성
+액션에서 실행됩니다. 핸들러가 없으면 키는 부모에게 전달됩니다.
+
+```rust
+let menu = cx.new(|cx| {
+    MenuState::new(
+        [
+            MenuItem::new("cut", "Cut"),
+            MenuItem::new("copy", "Copy"),
+            MenuItem::new("paste", "Paste"),
+            MenuItem::new("select-all", "Select all"),
+        ],
+        cx,
+    )
+});
+let (edit_menu, focus) = (menu.clone(), title.focus_handle(cx));
+title.update(cx, |title, _| {
+    title.on_context_menu(move |capabilities, position, window, cx| {
+        let (copy, edit) = (capabilities.is_copyable(), capabilities.is_editable());
+        edit_menu.update(cx, |menu, cx| {
+            menu.set_item_disabled(0, !copy || !edit, window, cx);
+            menu.set_item_disabled(1, !copy, window, cx);
+            menu.set_item_disabled(2, !edit, window, cx);
+            menu.open_for(&focus, position, window, cx);
+        });
+    });
+});
+cx.subscribe_in(&menu, window, |_, _, event, window, cx| {
+    let MenuEvent::Action(command) = event;
+    match command.as_ref() {
+        "cut" => window.dispatch_action(Box::new(input::Cut), cx),
+        "copy" => window.dispatch_action(Box::new(input::Copy), cx),
+        "paste" => window.dispatch_action(Box::new(input::Paste), cx),
+        _ => window.dispatch_action(Box::new(input::SelectAll), cx),
+    }
+});
+```
+
+호스트는 같은 뷰에 한 번만 마운트합니다.
+
+```rust
+PopupMenu::new("edit-menu", &menu)
+    .accessibility_label("Edit")
+    .content(menu_surface)
+```
+
+`menu_surface`에는 [Dropdown Menu](/ko/docs/components/dropdown-menu/)처럼
+`MenuOption::new(&menu, index)` 요소를 넣습니다. `open_for`는 명령을 보내기 전에
+포커스를 입력으로 돌려주므로 디스패치한 액션이 그 입력을 편집하며, 메뉴가 열려 있는
+동안 선택 영역도 계속 보입니다. 메뉴 하나를 여러 입력이 함께 쓸 수 있습니다. Dialog 안의
+입력이라면 `PopupMenu`를 그 대화상자의 팝업 안에 마운트합니다.

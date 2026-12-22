@@ -1,0 +1,113 @@
+---
+title: Input
+description: "選択、クリップボード、元に戻す、入力メソッド、マスク、検証と、アプリケーションが作るコンテキストメニューを備えた 1 行編集です。"
+---
+
+`Input::new(&state)` は保持される編集エンジンを 1 行で描画します。
+`InputState::new(window, cx)` は一度だけ作成し、描画パスの外で保持します。複数行には、
+同じイベント、アクセシビリティ、コンテキストメニューを使う
+[Textarea](/ja/docs/components/textarea/) を使用します。
+
+```rust
+let title = cx.new(|cx| {
+    let mut state = InputState::new(window, cx).placeholder("Untitled");
+    state.set_accessibility(
+        InputAccessibility::new(Some(Role::TextInput)).with_label(Some("Title".into())),
+    );
+    state
+});
+```
+
+`InputAccessibility` のない入力には、ネイティブのロールも名前もありません。直接指定するか、
+ラベルからそれらを提供する [Field](/ja/docs/components/field/) に接続します。表示上の
+プレースホルダーは読み上げられないため、必要な情報なら `with_placeholder` でも指定します。
+
+アプリケーションが所有する枠は、レンダラーを `InputBase` で囲んで作ります。文字、
+キャレット、選択範囲の色は `Theme::global_mut(cx).input_colors` から取得します。
+
+## 状態
+
+| メソッド | 動作 |
+| --- | --- |
+| `default_value`、`value`、`set_value` | 初期テキスト、現在のテキスト、テキストの置き換え。`set_value` は元に戻す履歴を消去し、`Change` を送りません |
+| `masked(true)` | テキストを隠し、クリップボードに出さないようにします |
+| `mask_pattern`、`unmask_value` | 入力中に書式を適用し、書式を除いたテキストを読み取ります |
+| `pattern`、`validate` | 結果が一致しない編集を拒否します |
+| `clean_on_escape()` | テキストがあれば Escape で消去します。空の場合はキーを親に渡します |
+| `set_disabled`、`set_readonly` | ユーザーの編集を防ぎます。読み取り専用の入力はフォーカス、選択、コピーを維持します |
+
+## イベントと入力メソッド
+
+`InputEvent` は `Change`、`PressEnter`、`Focus`、`Blur` を通知します。入力メソッドで
+変換中のテキストは `value()` にすでに含まれますが、`Change` は確定するまで待ちます。
+保存には `Change` を購読します。キー入力ごとに追従する検索では、状態を監視します。
+
+```rust
+cx.subscribe(&title, |this, _, event, cx| {
+    if matches!(event, InputEvent::Change) {
+        this.save(cx);
+    }
+});
+cx.observe(&search, |this, search, cx| {
+    let query = search.read(cx).value();
+    this.filter(&query, cx);
+});
+```
+
+フォーカスが移動すると、変換中のテキストは確定します。
+
+## コンテキストメニュー
+
+コマンドにはアプリケーションのラベルと表面が必要なため、ライブラリに既定のメニューは
+ありません。`on_context_menu` は、右クリック、Shift-F10、Menu キー、ネイティブの
+ShowContextMenu アクセシビリティアクションで実行されます。ハンドラーがなければ、キーは
+親に渡されます。
+
+```rust
+let menu = cx.new(|cx| {
+    MenuState::new(
+        [
+            MenuItem::new("cut", "Cut"),
+            MenuItem::new("copy", "Copy"),
+            MenuItem::new("paste", "Paste"),
+            MenuItem::new("select-all", "Select all"),
+        ],
+        cx,
+    )
+});
+let (edit_menu, focus) = (menu.clone(), title.focus_handle(cx));
+title.update(cx, |title, _| {
+    title.on_context_menu(move |capabilities, position, window, cx| {
+        let (copy, edit) = (capabilities.is_copyable(), capabilities.is_editable());
+        edit_menu.update(cx, |menu, cx| {
+            menu.set_item_disabled(0, !copy || !edit, window, cx);
+            menu.set_item_disabled(1, !copy, window, cx);
+            menu.set_item_disabled(2, !edit, window, cx);
+            menu.open_for(&focus, position, window, cx);
+        });
+    });
+});
+cx.subscribe_in(&menu, window, |_, _, event, window, cx| {
+    let MenuEvent::Action(command) = event;
+    match command.as_ref() {
+        "cut" => window.dispatch_action(Box::new(input::Cut), cx),
+        "copy" => window.dispatch_action(Box::new(input::Copy), cx),
+        "paste" => window.dispatch_action(Box::new(input::Paste), cx),
+        _ => window.dispatch_action(Box::new(input::SelectAll), cx),
+    }
+});
+```
+
+ホストは同じビューに一度だけマウントします。
+
+```rust
+PopupMenu::new("edit-menu", &menu)
+    .accessibility_label("Edit")
+    .content(menu_surface)
+```
+
+`menu_surface` には [Dropdown Menu](/ja/docs/components/dropdown-menu/) と同じく
+`MenuOption::new(&menu, index)` 要素を入れます。`open_for` はコマンドを送る前に
+フォーカスを入力へ戻すため、ディスパッチしたアクションはその入力を編集し、メニューが
+開いている間も選択範囲は表示されたままです。1 つのメニューを複数の入力で共有できます。
+Dialog 内の入力では、`PopupMenu` をそのダイアログのポップアップ内にマウントします。

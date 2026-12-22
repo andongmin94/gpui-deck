@@ -57,6 +57,7 @@ impl ToastState {
     /// [`Self::with_duration`]. Keep the matching [`Toast`] mounted even when closed.
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle().tab_stop(false);
+        crate::modal::exempt(&focus, cx);
         let subscriptions = vec![
             cx.on_focus_in(&focus, window, |state, _, cx| {
                 state.focused = true;

@@ -935,10 +935,18 @@ impl RenderOnce for ResizableHandle {
                     },
                 ))
                 .on_a11y_action(AccessibleAction::Increment, move |_, window, cx| {
-                    increment.update(cx, |state, cx| state.nudge(index, true, window, cx));
+                    increment.update(cx, |state, cx| {
+                        if !crate::modal::is_inert(&state.handle_focus[index], window, cx) {
+                            state.nudge(index, true, window, cx);
+                        }
+                    });
                 })
                 .on_a11y_action(AccessibleAction::Decrement, move |_, window, cx| {
-                    decrement.update(cx, |state, cx| state.nudge(index, false, window, cx));
+                    decrement.update(cx, |state, cx| {
+                        if !crate::modal::is_inert(&state.handle_focus[index], window, cx) {
+                            state.nudge(index, false, window, cx);
+                        }
+                    });
                 })
                 .on_a11y_action(
                     AccessibleAction::SetValue,
@@ -947,7 +955,13 @@ impl RenderOnce for ResizableHandle {
                             && value.is_finite()
                         {
                             set_value.update(cx, |state, cx| {
-                                if !state.disabled {
+                                if !state.disabled
+                                    && !crate::modal::is_inert(
+                                        &state.handle_focus[index],
+                                        window,
+                                        cx,
+                                    )
+                                {
                                     let target =
                                         state.effective[index].constrain(*value as f32 / 100.);
                                     state.resize_panel(index, target, window, cx);

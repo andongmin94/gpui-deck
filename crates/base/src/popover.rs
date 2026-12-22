@@ -87,6 +87,11 @@ impl PopoverState {
         &self.focus
     }
 
+    /// Returns focus to `target` instead of a trigger when the content closes.
+    pub(crate) fn set_return_focus(&mut self, target: &FocusHandle) {
+        self.focus = target.clone();
+    }
+
     /// The content's non-modal focus scope, excluded from ordinary Tab order.
     pub fn content_focus_handle(&self) -> &FocusHandle {
         &self.content_focus

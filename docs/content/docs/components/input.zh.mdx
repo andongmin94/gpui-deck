@@ -1,0 +1,110 @@
+---
+title: Input
+description: "单行编辑，支持选择、剪贴板、撤销、输入法、掩码、校验以及由应用构建的上下文菜单。"
+---
+
+`Input::new(&state)` 以单行形式渲染保留的编辑引擎。只创建一次
+`InputState::new(window, cx)`，并将其保存在渲染路径之外。多行文本请使用
+[Textarea](/zh/docs/components/textarea/)，它的事件、无障碍和上下文菜单与此相同。
+
+```rust
+let title = cx.new(|cx| {
+    let mut state = InputState::new(window, cx).placeholder("Untitled");
+    state.set_accessibility(
+        InputAccessibility::new(Some(Role::TextInput)).with_label(Some("Title".into())),
+    );
+    state
+});
+```
+
+没有 `InputAccessibility` 的输入框没有原生角色和名称。请直接设置，或将其连接到
+[Field](/zh/docs/components/field/)，由标签提供这些信息。可见的占位文本不会被朗读；
+如果它包含必要信息，请再用 `with_placeholder` 指定。
+
+用 `InputBase` 包裹渲染器，即可得到由应用拥有的边框。文字、光标和选区的颜色来自
+`Theme::global_mut(cx).input_colors`。
+
+## 状态
+
+| 方法 | 行为 |
+| --- | --- |
+| `default_value`、`value`、`set_value` | 初始文本、当前文本和替换文本。`set_value` 会清除撤销历史，且不发出 `Change` |
+| `masked(true)` | 隐藏文本，并防止其进入剪贴板 |
+| `mask_pattern`、`unmask_value` | 输入时应用格式，并读取去除格式后的文本 |
+| `pattern`、`validate` | 拒绝结果不匹配的编辑 |
+| `clean_on_escape()` | 有文本时按 Escape 清除；为空时将按键交给父级 |
+| `set_disabled`、`set_readonly` | 阻止用户编辑；只读输入框仍保留焦点、选择和复制 |
+
+## 事件与输入法
+
+`InputEvent` 报告 `Change`、`PressEnter`、`Focus` 和 `Blur`。输入法正在组合的文本已包含
+在 `value()` 中，但 `Change` 会等到文本提交后才发出。保存时订阅 `Change`；需要随每次
+按键更新的搜索则应观察状态：
+
+```rust
+cx.subscribe(&title, |this, _, event, cx| {
+    if matches!(event, InputEvent::Change) {
+        this.save(cx);
+    }
+});
+cx.observe(&search, |this, search, cx| {
+    let query = search.read(cx).value();
+    this.filter(&query, cx);
+});
+```
+
+焦点移走时，正在组合的文本会被提交。
+
+## 上下文菜单
+
+命令需要应用自己的标签和表面，因此库没有默认菜单。`on_context_menu` 会在右键单击、
+Shift-F10、Menu 键以及原生 ShowContextMenu 无障碍操作时运行。没有处理函数时，按键会
+传给父级。
+
+```rust
+let menu = cx.new(|cx| {
+    MenuState::new(
+        [
+            MenuItem::new("cut", "Cut"),
+            MenuItem::new("copy", "Copy"),
+            MenuItem::new("paste", "Paste"),
+            MenuItem::new("select-all", "Select all"),
+        ],
+        cx,
+    )
+});
+let (edit_menu, focus) = (menu.clone(), title.focus_handle(cx));
+title.update(cx, |title, _| {
+    title.on_context_menu(move |capabilities, position, window, cx| {
+        let (copy, edit) = (capabilities.is_copyable(), capabilities.is_editable());
+        edit_menu.update(cx, |menu, cx| {
+            menu.set_item_disabled(0, !copy || !edit, window, cx);
+            menu.set_item_disabled(1, !copy, window, cx);
+            menu.set_item_disabled(2, !edit, window, cx);
+            menu.open_for(&focus, position, window, cx);
+        });
+    });
+});
+cx.subscribe_in(&menu, window, |_, _, event, window, cx| {
+    let MenuEvent::Action(command) = event;
+    match command.as_ref() {
+        "cut" => window.dispatch_action(Box::new(input::Cut), cx),
+        "copy" => window.dispatch_action(Box::new(input::Copy), cx),
+        "paste" => window.dispatch_action(Box::new(input::Paste), cx),
+        _ => window.dispatch_action(Box::new(input::SelectAll), cx),
+    }
+});
+```
+
+在同一视图中挂载一次宿主：
+
+```rust
+PopupMenu::new("edit-menu", &menu)
+    .accessibility_label("Edit")
+    .content(menu_surface)
+```
+
+与 [Dropdown Menu](/zh/docs/components/dropdown-menu/) 一样，`menu_surface` 包含
+`MenuOption::new(&menu, index)` 元素。`open_for` 会在发出命令之前将焦点还给输入框，
+因此派发的操作会编辑该输入框，并且菜单打开期间选区保持可见。一个菜单可供多个输入框
+使用。对于 Dialog 内的输入框，请将 `PopupMenu` 挂载在该对话框的弹出层内。
