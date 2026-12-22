@@ -25,8 +25,8 @@ validation. Catalogue coverage alone is not a claim of shadcn/ui-level completen
 From your Rust application, add the library and install the recipe CLI from crates.io.
 
 ```sh
-cargo add gpui-deck@0.0.6
-cargo install gpui-deck-cli --version 0.0.6 --locked
+cargo add gpui-deck@0.0.7
+cargo install gpui-deck-cli --version 0.0.7 --locked
 gpui-deck add button --to src/ui
 ```
 
@@ -39,7 +39,7 @@ Declare `mod ui;` in your app, and use the matching `gpui` and
 Choose Base, Neobrutal or Neumorphism, then adjust the base color, accent, chart
 palette, heading and body fonts, icons and corner radius. Share the URL to reopen
 the same settings. **Get code** gives you a command to create an app that opens
-the same interactive gallery. The library and CLI share release version 0.0.6.
+the same interactive gallery. The library and CLI share release version 0.0.7.
 
 ```sh
 gpui-deck init my-app --preset v1.neumorphism.sage.sage.forest.pretendard.pretendard.outline.small
@@ -461,10 +461,11 @@ Hangul selection, caret placement in regrouped number masks, stale wrapped rows 
 the first layout, first-frame auto-grow height, line breaks pasted into a single-line
 input, CRLF line deletion, unused Undo/Redo and Escape reaching the parent, zero
 fractions in masks, `NaN` progress, and Select's Expand/Collapse accessibility actions.
-Later Input fixes follow upstream main at `28b6dcf2`: number-mask fraction limits
-without a group separator, case-insensitive search for non-ASCII letters, auto-grow
-height on the first frame after widening, and the Windows and Linux Insert and
-Shift+Delete clipboard shortcuts.
+Later fixes follow upstream main at `d85fac4b`: number-mask fraction limits without a
+group separator, case-insensitive search for non-ASCII letters, auto-grow height on the
+first frame after widening, the Windows and Linux Insert and Shift+Delete clipboard
+shortcuts, Up from a selection, triple-clicked CRLF lines, the Input context menu on
+Shift+F10, and scrollbars that reveal only for scrolls the user makes.
 
 Since 0.0.6, GPUI Deck uses Zed's official `gpui` 0.3.0 release instead of the
 `gpui-pre` snapshots. Applications must move to the same release.

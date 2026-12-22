@@ -38,6 +38,7 @@ use super::{
     undo_manager::{EditIntent, UndoManager},
 };
 use crate::actions::{SelectDown, SelectLeft, SelectRight, SelectUp};
+use crate::context_menu::OpenContextMenu;
 use crate::input::blink_cursor::CURSOR_WIDTH;
 use crate::input::movement::MoveDirection;
 use crate::input::rope_ext::{next_grapheme_boundary, previous_grapheme_boundary};
@@ -303,6 +304,8 @@ pub(crate) fn init(cx: &mut App) {
         KeyBinding::new("ctrl-insert", Copy, Some(CONTEXT)),
         #[cfg(not(target_os = "macos"))]
         KeyBinding::new("shift-insert", Paste, Some(CONTEXT)),
+        KeyBinding::new("shift-f10", OpenContextMenu, Some(CONTEXT)),
+        KeyBinding::new("menu", OpenContextMenu, Some(CONTEXT)),
         #[cfg(target_os = "macos")]
         KeyBinding::new("ctrl-a", MoveHome, Some(CONTEXT)),
         #[cfg(target_os = "macos")]
@@ -2646,10 +2649,66 @@ impl<M: InputModeKind> InputBaseState<M> {
             return;
         }
 
-        self.context_menu_offset = Some(offset);
         if !self.active_selection().contains(offset) {
             self.move_to(offset, None, cx);
         }
+        self.open_context_menu(position, offset, window, cx);
+    }
+
+    /// Opens the context menu at the caret, as a right click there would, or
+    /// leaves the key to an enclosing menu when this input has none to show.
+    pub(super) fn on_action_open_context_menu(
+        &mut self,
+        _: &OpenContextMenu,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.focus_handle.is_focused(window) || !self.show_context_menu(window, cx) {
+            cx.propagate();
+        }
+    }
+
+    /// The selection is kept, so the menu's Cut and Copy act on it. The menu
+    /// opens below the caret, inside the input when the caret is scrolled out
+    /// of view. Returns whether there was a menu to open.
+    fn show_context_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.disabled
+            || !self.enable_context_menu
+            || self.context_menu_handler.is_none()
+            || crate::GlobalState::is_in_deferred_context(cx)
+        {
+            return false;
+        }
+        let Some(caret) = self.prepaint_caret_geometry else {
+            return false;
+        };
+        let viewport = caret.input_bounds();
+        let bounds = caret.cursor_bounds();
+        // The caret's bottom edge, as a right click on its line would open
+        // there; its bounds are laid out before the vertical scroll.
+        let position = point(
+            bounds.left().clamp(
+                viewport.left(),
+                (viewport.right() - px(1.)).max(viewport.left()),
+            ),
+            (bounds.top() + caret.scroll_offset().y + caret.line_height()).clamp(
+                viewport.top(),
+                (viewport.bottom() - px(1.)).max(viewport.top()),
+            ),
+        );
+        self.open_context_menu(position, self.cursor(), window, cx);
+        true
+    }
+
+    /// Record what the menu was opened over and hand it to the handler.
+    fn open_context_menu(
+        &mut self,
+        position: Point<Pixels>,
+        offset: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.context_menu_offset = Some(offset);
 
         if self.is_code_editor() {
             M::on_hover_definition(self, offset, window, cx);
@@ -3598,7 +3657,7 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     /// Get byte offset of the text under the pointer at the right-click that last opened
-    /// the context menu.
+    /// the context menu, or of the caret when the keyboard opened it.
     ///
     /// A right-click inside the selection keeps the selection and the cursor, so a custom
     /// context menu reads this to find the word under the pointer. The offset is the
@@ -5438,6 +5497,7 @@ impl<M: InputModeKind> Render for InputBaseState<M> {
                 }
             })
             .on_action(window.listener_for(&entity, InputBaseState::copy))
+            .on_action(window.listener_for(&entity, InputBaseState::on_action_open_context_menu))
             .on_action(window.listener_for(&entity, InputBaseState::on_action_search))
             .on_action(window.listener_for(&entity, InputBaseState::on_action_replace))
             .on_mouse_down(
@@ -7587,6 +7647,104 @@ mod tests {
             })
         });
         assert_eq!(seen.get(), Some((11, Some(2))));
+    }
+
+    #[gpui::test]
+    fn show_context_menu_opens_below_the_caret_and_keeps_the_selection(cx: &mut TestAppContext) {
+        use std::{cell::Cell, rc::Rc};
+        cx.update(crate::init);
+        let input_view = InputView::build_textarea(cx, |state| state);
+        let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
+        let input = input_view.input;
+        let opened = Rc::new(Cell::new(None));
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                // Nothing to show yet: the key goes on to an enclosing menu.
+                assert!(!state.show_context_menu(window, cx));
+
+                let opened = opened.clone();
+                state.on_context_menu(Rc::new(move |_, capabilities, position, _, _| {
+                    opened.set(Some((position, capabilities.has_selection())));
+                }));
+                state.set_value("one\ntwo three", window, cx);
+                state.focus(window, cx);
+                state.set_selected_range(8..13, cx);
+            })
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+
+        let caret = cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                assert!(state.show_context_menu(window, cx));
+                state.prepaint_caret_geometry().expect("caret laid out")
+            })
+        });
+        cx.run_until_parked();
+
+        let (position, has_selection) = opened.get().expect("the menu handler ran");
+        assert_eq!(position.x, caret.cursor_bounds().left());
+        assert_eq!(
+            position.y,
+            caret.cursor_bounds().top() + caret.scroll_offset().y + caret.line_height()
+        );
+        assert!(has_selection, "the menu must offer Cut and Copy");
+        input.read_with(&cx, |state, _| {
+            assert_eq!(state.selected_range(), 8..13);
+            assert_eq!(state.context_menu_offset(), Some(13));
+        });
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.set_context_menu_enabled(false);
+                assert!(!state.show_context_menu(window, cx));
+                state.set_context_menu_enabled(true);
+                state.disabled = true;
+                assert!(!state.show_context_menu(window, cx));
+            })
+        });
+    }
+
+    #[gpui::test]
+    fn shift_f10_opens_the_input_menu_or_reaches_the_parent(cx: &mut TestAppContext) {
+        use std::{cell::Cell, rc::Rc};
+
+        struct Parent {
+            input: Entity<crate::input::InputState>,
+            reached: Rc<Cell<usize>>,
+        }
+        impl Render for Parent {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let reached = self.reached.clone();
+                div()
+                    .on_action(move |_: &OpenContextMenu, _, _| reached.set(reached.get() + 1))
+                    .child(self.input.clone())
+            }
+        }
+
+        cx.update(crate::init);
+        let (opened, reached) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let (view, cx) = cx.add_window_view(|window, cx| Parent {
+            input: cx.new(|cx| crate::input::InputState::new(window, cx)),
+            reached: reached.clone(),
+        });
+        let input = view.read_with(cx, |view, _| view.input.clone());
+        cx.update(|window, cx| input.update(cx, |state, cx| state.focus(window, cx)));
+        cx.run_until_parked();
+
+        // Without a menu of its own, the input leaves the key to its parent.
+        cx.simulate_keystrokes("shift-f10");
+        assert_eq!((opened.get(), reached.get()), (0, 1));
+
+        // A read-only input still offers Copy.
+        input.update(cx, |state, cx| {
+            let opened = opened.clone();
+            state.on_context_menu(Rc::new(move |_, _, _, _, _| opened.set(opened.get() + 1)));
+            state.set_readonly(true, cx);
+        });
+        cx.simulate_keystrokes("shift-f10");
+        cx.run_until_parked();
+        assert_eq!((opened.get(), reached.get()), (1, 1));
     }
 
     #[gpui::test]
@@ -10356,6 +10514,25 @@ mod tests {
                 state.replace_text_in_range(None, "x", window, cx);
                 state.redo(&Redo, window, cx);
                 assert_eq!(state.value(), "x");
+            });
+        });
+    }
+
+    #[gpui::test]
+    fn test_triple_click_on_a_crlf_line_keeps_its_newline(cx: &mut TestAppContext) {
+        let input_view = InputView::build_textarea(cx, |state| state);
+        let mut cx = VisualTestContext::from_window(input_view.window_handle.into(), cx);
+        let input = input_view.input;
+
+        cx.update(|window, cx| {
+            input.update(cx, |state, cx| {
+                state.set_value("first\r\nsecond", window, cx);
+                state.select_line(2, window, cx);
+                assert_eq!(state.selected_range(), 0..5);
+
+                // Typing over the line leaves its CRLF whole.
+                state.replace_text_in_range(None, "one", window, cx);
+                assert_eq!(state.value(), "one\r\nsecond");
             });
         });
     }
@@ -13540,6 +13717,31 @@ mod tests {
                 assert!(range_bounds.size.width >= px(0.0));
             });
         });
+    }
+
+    /// Up from a selection moves from its start, and Down from its end, to
+    /// the same column of the row above or below, as text views do.
+    #[gpui::test]
+    fn test_up_and_down_leave_a_selection_from_its_start_and_end(cx: &mut TestAppContext) {
+        let view = InputView::<EditorMode>::new(cx);
+        let mut cx = VisualTestContext::from_window(view.window_handle.into(), cx);
+        cx.update(|window, cx| {
+            view.input.update(cx, |state, cx| {
+                state.set_value("abcd\nabcd\nabcd", window, cx);
+                state.focus(window, cx);
+            });
+        });
+        let press = |cx: &mut VisualTestContext, selected: Range<usize>, key: &str| {
+            view.input
+                .update(cx, |state, cx| state.set_selected_range(selected, cx));
+            cx.simulate_keystrokes(key);
+            view.input.read_with(cx, |state, _| state.selected_range())
+        };
+
+        // The selection starts at the start of the last line.
+        assert_eq!(press(&mut cx, 10..12, "up"), 5..5);
+        assert_eq!(press(&mut cx, 12..14, "up"), 7..7);
+        assert_eq!(press(&mut cx, 1..3, "down"), 8..8);
     }
 
     #[gpui::test]
