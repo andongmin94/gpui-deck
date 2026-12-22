@@ -110,6 +110,11 @@ impl Project {
                 .open(app.join("Cargo.toml"))?,
             "\n{dependencies}"
         )?;
+        // GPUI needs a recent Rust; rustup installs this one on the first build.
+        fs::write(
+            app.join("rust-toolchain.toml"),
+            include_str!("../templates/rust-toolchain.toml"),
+        )?;
         fs::write(app.join(".gitignore"), "/target\n")?;
         install(
             Vec::new(),
@@ -175,6 +180,15 @@ mod tests {
         assert_eq!(
             fs::read(app.join("src/gallery.rs")).unwrap(),
             include_bytes!("../templates/gallery.rs")
+        );
+        // A new application builds with the toolchain this repository is tested on.
+        assert_eq!(
+            fs::read_to_string(app.join("rust-toolchain.toml")).unwrap(),
+            fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../rust-toolchain.toml"
+            ))
+            .unwrap()
         );
         let ui = app.join("src/ui");
         assert_eq!(

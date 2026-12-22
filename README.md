@@ -47,7 +47,8 @@ cd my-app
 cargo run
 ```
 
-Use `--dark` to start in dark mode. In an existing application, use
+The app's `rust-toolchain.toml` selects the Rust version it needs, which rustup installs
+on the first build. Use `--dark` to start in dark mode. In an existing application, use
 `gpui-deck add --preset <code>` to install the selected configuration,
 editable components, fonts and icons into `src/ui/preset`. In a window opened after `gpui_deck::init(cx)`, use
 `ui::preset::showcase(false, window, cx)` to render the installed workspace in

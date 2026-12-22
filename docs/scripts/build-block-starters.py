@@ -137,6 +137,7 @@ version = "1"
         shutil.copyfile(ROOT / "crates/base/examples/assets/fonts" / name, fonts / name)
     ignored = "/target\n" + ("/team-records.json\n/team-records.json.tmp\n" if host_example else "")
     (app / ".gitignore").write_text(ignored, encoding="utf-8")
+    shutil.copyfile(TEMPLATES / "rust-toolchain.toml", app / "rust-toolchain.toml")
 
 
 def build_archive(path, registry=None):
