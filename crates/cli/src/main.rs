@@ -25,6 +25,7 @@ Usage:
   gpui-deck add <github-manifest-url> [--to <module-directory>]
   gpui-deck add --preset <code> [--to <module-directory>]
   gpui-deck diff --to <module-directory>
+  gpui-deck --version
 
 Example:
   gpui-deck add data-table avatar --to src/ui
@@ -46,6 +47,7 @@ const MANIFEST: &str = "recipes/.gpui-deck";
 #[derive(Debug, PartialEq, Eq)]
 enum Command {
     Help,
+    Version,
     Init(init::Project),
     List,
     Add { names: Vec<String>, to: PathBuf },
@@ -58,6 +60,7 @@ fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command> {
     let mut arguments = arguments.into_iter();
     match arguments.next().as_deref().and_then(|value| value.to_str()) {
         None | Some("--help" | "-h") => Ok(Command::Help),
+        Some("--version" | "-V") => Ok(Command::Version),
         Some("init") => Ok(Command::Init(init::Project::parse(arguments)?)),
         Some("list") => {
             if arguments.next().is_some() {
@@ -536,6 +539,7 @@ fn report(to: &Path, result: Installed) {
 fn run() -> Result<()> {
     match parse(std::env::args_os().skip(1))? {
         Command::Help => println!("{USAGE}"),
+        Command::Version => println!("gpui-deck {}", env!("CARGO_PKG_VERSION")),
         Command::Init(project) => {
             let directory = project.create()?;
             println!(
@@ -617,6 +621,9 @@ mod tests {
     fn arguments_require_named_recipes_and_one_destination() {
         let arguments = |items: &[&str]| items.iter().map(OsString::from).collect::<Vec<_>>();
         assert_eq!(parse(arguments(&["list"])).unwrap(), Command::List);
+        for flag in ["--version", "-V"] {
+            assert_eq!(parse(arguments(&[flag])).unwrap(), Command::Version);
+        }
         assert_eq!(
             parse(arguments(&["add", "--preset", default_preset::CODE])).unwrap(),
             Command::AddPreset {
