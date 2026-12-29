@@ -380,7 +380,7 @@ tests. Cloudflare Workers Builds deploys `main` to the site from `docs/` with
 `name.ja.mdx` and `name.zh.mdx`; English is the source, so update the
 translations with it (an untranslated page shows the English text). Preview the site locally with `npm ci`,
 `npm run preview:build` and `npm run dev` in `docs/`; the preview build needs
-the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.127, which it
+the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.131, which it
 installs itself on Linux when they are missing. The docs dev and production
 builds also use Python 3.11+ (`python3`) and Cargo to assemble the downloadable
 block apps from their manifests and source recipes.

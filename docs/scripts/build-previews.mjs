@@ -17,7 +17,7 @@ import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const WASM_BINDGEN = "0.2.127";
+const WASM_BINDGEN = "0.2.131";
 const TARGET = "wasm32-unknown-unknown";
 const root = new URL("../..", import.meta.url);
 const cargoBin = join(homedir(), ".cargo", "bin");

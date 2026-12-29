@@ -117,6 +117,8 @@ test("the invoice accent follows the picker and survives a reload before the dem
   await expect(menu).toBeHidden();
   await expect(poster).toHaveCSS("background-image", /\/violet\/mobile-light\.webp/);
 
+  // Exercise a cold reload. Chromium can report the same cached CSS image twice.
+  await page.route("**/images/invoices/**", (route) => route.continue());
   const resources: string[] = [];
   page.on("request", (request) => resources.push(new URL(request.url()).pathname));
   await page.reload();
