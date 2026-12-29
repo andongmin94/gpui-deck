@@ -1,67 +1,21 @@
 // Modified for GPUI Deck: update references to the extracted crate.
 use crate::input::EditorMode;
 use anyhow::Result;
-use gpui::{App, Context, EntityInputHandler, Pixels, Task, Window, px};
+use gpui::{App, Context, EntityInputHandler, Task, Window};
 use lsp_types::{
     CompletionContext, CompletionItem, CompletionResponse, InlineCompletionContext,
     InlineCompletionItem, InlineCompletionResponse, InlineCompletionTriggerKind,
-    request::Completion,
 };
 use ropey::Rope;
-use std::{cell::RefCell, ops::Range, rc::Rc, time::Duration};
+use std::{ops::Range, rc::Rc, time::Duration};
 
 use crate::input::{InputBaseState, ShowCompletions};
 
 /// Default debounce duration for inline completions.
 const DEFAULT_INLINE_COMPLETION_DEBOUNCE: Duration = Duration::from_millis(300);
 
-/// Decides which bytes of a completion label the menu paints as the match.
-///
-/// `query` is the word typed since the menu opened. Returned ranges are byte
-/// offsets into [`CompletionItem::label`].
-pub(crate) type CompletionHighlighter = dyn Fn(&str, &CompletionItem) -> Vec<Range<usize>>;
-
-/// Highlight a prefix of the completion label, matching today's menu.
-///
-/// The painted length is [`CompletionItem::filter_text`] when the item sets
-/// one, otherwise the query. It is shortened so the range never splits a
-/// character. An empty length paints nothing.
-pub(crate) fn highlight_prefix(query: &str, item: &CompletionItem) -> Vec<Range<usize>> {
-    let matched_len = item
-        .filter_text
-        .as_ref()
-        .map(|text| text.len())
-        .unwrap_or(query.len())
-        .min(item.label.len());
-    let end = item.label.floor_char_boundary(matched_len);
-    if end == 0 { Vec::new() } else { vec![0..end] }
-}
-
-/// Display options for the LSP completion popover.
-///
-/// Accessed through [`super::Lsp::completion_menu`] so embedders can tweak the
-/// popover without growing the [`InputBaseState`] API. Label highlighting is
-/// configured separately, on [`super::Lsp::completion_highlighter`].
-#[derive(Debug, Clone, Copy)]
-pub struct CompletionMenuOptions {
-    /// Maximum width of the popover.
-    ///
-    /// Defaults to 320 px, which is fine for most identifiers but can
-    /// truncate longer labels. Widen this when hosting an editor that
-    /// surfaces long completion labels.
-    pub max_width: Pixels,
-}
-
-impl Default for CompletionMenuOptions {
-    fn default() -> Self {
-        Self {
-            max_width: px(320.),
-        }
-    }
-}
-
 /// A trait for providing code completions based on the current input state and context.
-pub trait CompletionProvider {
+pub(crate) trait CompletionProvider {
     /// Fetches completions based on the given byte offset.
     ///
     /// - The `offset` is in bytes of current cursor.
@@ -109,15 +63,6 @@ pub trait CompletionProvider {
     #[inline]
     fn inline_completion_debounce(&self) -> Duration {
         DEFAULT_INLINE_COMPLETION_DEBOUNCE
-    }
-
-    fn resolve_completions(
-        &self,
-        _completion_indices: Vec<usize>,
-        _completions: Rc<RefCell<Box<[Completion]>>>,
-        _: &mut App,
-    ) -> Task<Result<bool>> {
-        Task::ready(Ok(false))
     }
 
     /// Determines if the completion should be triggered based on the given byte offset.
@@ -475,35 +420,5 @@ impl InputBaseState<EditorMode> {
         let completion_text = completion_item.insert_text;
         self.replace_text_in_range_silent(Some(range_utf16), &completion_text, window, cx);
         true
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn item(label: &str, filter_text: Option<&str>) -> CompletionItem {
-        CompletionItem {
-            label: label.to_string(),
-            filter_text: filter_text.map(str::to_string),
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn prefix_uses_the_query_length_unless_filter_text_is_set() {
-        assert_eq!(highlight_prefix("fl", &item("flag", None)), vec![0..2]);
-        assert_eq!(highlight_prefix("fl", &item("flag", Some("f"))), vec![0..1]);
-        assert_eq!(
-            highlight_prefix("flagpole", &item("flag", None)),
-            vec![0..4]
-        );
-        assert!(highlight_prefix("", &item("flag", None)).is_empty());
-    }
-
-    #[test]
-    fn prefix_does_not_split_a_character() {
-        assert_eq!(highlight_prefix("你", &item("你好", None)), vec![0..3]);
-        assert!(highlight_prefix("a", &item("你", None)).is_empty());
     }
 }

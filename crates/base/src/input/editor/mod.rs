@@ -1,17 +1,13 @@
-// Modified for GPUI Deck: retain Editor rendering only for shared-engine regression tests.
+// Modified for GPUI Deck: expose the renderable editor state and keep the test wrapper internal.
 use gpui::{App, Div, Entity, InteractiveElement as _, Stateful, Window};
 #[cfg(test)]
 use gpui::{IntoElement, RenderOnce};
 
 use super::{EditorMode, InputBaseState, InputModeKind};
 
-/// State for source-code editing.
-///
-/// This is the shared editing engine in its code-editor kind. Languages, line
-/// numbers, folding, indent guides, diagnostics, decorations, and the LSP
-/// providers exist on this kind only, so an ordinary input or textarea never
-/// exposes them.
-pub(crate) type EditorState = InputBaseState<EditorMode>;
+/// Render this state as a GPUI entity for multi-line source editing.
+/// Use [`Self::set_highlighter_factory`] to supply a parser for the selected language.
+pub type EditorState = InputBaseState<EditorMode>;
 
 impl InputModeKind for EditorMode {
     const MULTI_LINE: bool = true;
@@ -207,19 +203,6 @@ impl InputModeKind for EditorMode {
 }
 
 impl EditorState {
-    /// The LSP providers and their cached results.
-    ///
-    /// This exists on the editor alone: an ordinary input or textarea has no
-    /// language server, and no field to reach one through.
-    pub fn lsp(&self) -> &super::Lsp {
-        &self.extras.lsp
-    }
-
-    /// The LSP providers, mutably. Configure the providers through this.
-    pub fn lsp_mut(&mut self) -> &mut super::Lsp {
-        &mut self.extras.lsp
-    }
-
     /// Syntax context at `offset`, or `Code` when the language has no provider.
     pub(crate) fn syntax_context_at(&self, offset: usize) -> super::SyntaxContext {
         self.mode.syntax_context_at(&self.text, offset)

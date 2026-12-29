@@ -2,7 +2,7 @@
 //! A text input field that allows the user to enter text.
 //!
 //! Based on the `Input` example from the `gpui` crate.
-//! https://github.com/zed-industries/zed/blob/main/crates/gpui/examples/input.rs
+//! <https://github.com/zed-industries/zed/blob/main/crates/gpui/examples/input.rs>
 use gpui::TextAlign;
 use gpui::{
     Action, App, AppContext, Bounds, ClipboardItem, Context, Edges, Entity, EntityInputHandler,
@@ -1155,27 +1155,6 @@ impl<M: InputModeKind> InputBaseState<M> {
         self
     }
 
-    /// Set highlighter language for for [`LayoutMode::CodeEditor`] mode.
-    #[cfg(test)]
-    pub(crate) fn set_highlighter(
-        &mut self,
-        new_language: impl Into<SharedString>,
-        cx: &mut Context<Self>,
-    ) {
-        match &mut self.mode {
-            LayoutMode::CodeEditor {
-                language,
-                highlighter,
-                ..
-            } => {
-                language.set_name(new_language.into());
-                *highlighter.borrow_mut() = None;
-            }
-            _ => {}
-        }
-        self.refresh(cx);
-    }
-
     fn reset_highlighter(&mut self, cx: &mut Context<Self>) {
         match &mut self.mode {
             LayoutMode::CodeEditor { highlighter, .. } => {
@@ -1183,19 +1162,6 @@ impl<M: InputModeKind> InputBaseState<M> {
             }
             _ => {}
         }
-        cx.notify();
-    }
-
-    /// Install the parser/highlighter adapter used by code-editor mode.
-    #[cfg(test)]
-    pub(crate) fn set_highlighter_factory(
-        &mut self,
-        factory: crate::input::InputHighlighterFactory,
-        cx: &mut Context<Self>,
-    ) {
-        self.mode.set_highlighter_factory(factory);
-        self._pending_update = true;
-        self.token_layout_cache = None;
         cx.notify();
     }
 
@@ -1331,7 +1297,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         (0, 0, None)
     }
 
-    /// Set the value of the input field: plain text, or [`InputContent`] to
+    /// Set the value of the input field: plain text, or [`super::InputContent`] to
     /// restore text together with its inline tokens. Editing history is
     /// cleared and no [`InputEvent::Change`] is emitted.
     ///
@@ -1637,7 +1603,7 @@ impl<M: InputModeKind> InputBaseState<M> {
     /// `editor.scrollBeyondLastLine` / Zed's `scroll_beyond_last_line`.
     ///
     /// - `None` (default): half the viewport, floored at
-    ///   [`BOTTOM_MARGIN_ROWS`] line-heights.
+    ///   three line heights.
     /// - `Some(0)`: no trailing space; the cursor sits flush with the
     ///   last row at scroll-max.
     /// - `Some(n)`: exactly `n` rows.
@@ -1667,7 +1633,7 @@ impl<M: InputModeKind> InputBaseState<M> {
     /// empty region; this controls the cursor's resting distance from the
     /// edge.
     ///
-    /// - `None` (default): [`BOTTOM_MARGIN_ROWS`] lines, falling back to
+    /// - `None` (default): three lines, falling back to
     ///   one line on small viewports.
     /// - `Some(n)`: requests `n` lines, clamped to half the viewport.
     ///
@@ -14189,18 +14155,40 @@ impl InputBaseState<crate::input::EditorMode> {
 
     /// Set the language to highlight, e.g. `"rust"`.
     ///
-    /// See `set_highlighter` to change it after construction.
+    /// See [`Self::set_highlighter`] to change it after construction.
     pub fn language(mut self, language: impl Into<SharedString>) -> Self {
+        self.change_language(language.into());
+        self
+    }
+
+    fn change_language(&mut self, name: SharedString) {
         if let LayoutMode::CodeEditor {
-            language: l,
+            language,
             highlighter,
             ..
         } = &mut self.mode
         {
-            l.set_name(language.into());
+            language.set_name(name);
             *highlighter.borrow_mut() = None;
         }
-        self
+        self.token_layout_cache = None;
+    }
+
+    /// Switch the language and re-highlight the current text without editing it.
+    pub fn set_highlighter(&mut self, language: impl Into<SharedString>, cx: &mut Context<Self>) {
+        self.change_language(language.into());
+        self.refresh(cx);
+    }
+
+    /// Install an application-owned highlighter factory for this editor.
+    pub fn set_highlighter_factory(
+        &mut self,
+        factory: crate::input::InputHighlighterFactory,
+        cx: &mut Context<Self>,
+    ) {
+        self.mode.set_highlighter_factory(factory);
+        self.token_layout_cache = None;
+        self.refresh(cx);
     }
 
     /// The current language name, e.g. `"rust"`.

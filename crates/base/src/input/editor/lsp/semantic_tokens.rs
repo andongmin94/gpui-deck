@@ -33,7 +33,7 @@ use crate::input::{EditorMode, HighlightStyleResolver, InputBaseState, Lsp, Rope
 /// are accepted but not currently mapped to styles.
 ///
 /// [monaco]: https://microsoft.github.io/monaco-editor/
-pub trait DocumentRangeSemanticTokensProvider {
+pub(crate) trait DocumentRangeSemanticTokensProvider {
     /// The legend naming the numeric `token_type` field of the tokens
     /// returned by [`semantic_tokens`](Self::semantic_tokens). Each entry in
     /// [`SemanticTokensLegend::token_types`] is resolved against the active

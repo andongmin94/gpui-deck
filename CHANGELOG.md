@@ -5,6 +5,11 @@ Both share one version.
 
 ## Unreleased
 
+## 0.0.10 - 2026-12-29
+
+- Expose `input::EditorState` and the highlighting traits for applications with
+  their own parsers. Switching languages refreshes highlighting in place.
+
 ## 0.0.9 - 2026-12-22
 
 Breaking changes:

@@ -43,7 +43,7 @@ pub struct InputMode;
 /// Ordinary multi-line text: the mode of [`crate::input::TextareaState`].
 pub struct TextareaMode;
 
-/// Source code, with language features: the internal code-editor mode.
+/// Source code with language features, used by [`crate::input::EditorState`].
 pub struct EditorMode;
 
 mod sealed {
@@ -160,7 +160,7 @@ impl InputExtras for () {}
 pub trait InputModeKind: sealed::Sealed + Sized + 'static {
     /// Whether this kind of input spans more than one line.
     ///
-    /// The kind decides this, not the layout: [`super::LayoutMode`] carries
+    /// The input kind determines this. The layout specifies
     /// how many rows to show and how to grow, which is a different question
     /// from whether the input is a text field or a document. Deriving it from
     /// the layout let the two disagree — an auto-growing textarea capped at

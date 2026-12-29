@@ -10,7 +10,7 @@ use crate::input::{EditorMode, InputBaseState, Lsp, RopeExt};
 /// Maximum number of document colors accepted from a single provider response.
 const MAX_DOCUMENT_COLORS: usize = 10_000;
 
-pub trait DocumentColorProvider {
+pub(crate) trait DocumentColorProvider {
     /// Fetches document colors for the specified range.
     ///
     /// textDocument/documentColor

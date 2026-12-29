@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use crate::input::{EditorMode, EditorState, InputBaseState, ToggleCodeActions};
 
-pub trait CodeActionProvider {
+pub(crate) trait CodeActionProvider {
     /// The id for this CodeAction.
     fn id(&self) -> SharedString;
 

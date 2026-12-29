@@ -74,8 +74,10 @@ pub trait InputHighlighter {
     }
 }
 
-pub(crate) type InputHighlighterFactory = Rc<dyn Fn(&str) -> Option<Box<dyn InputHighlighter>>>;
-pub(crate) type SharedHighlightStyleResolver = Arc<dyn HighlightStyleResolver>;
+/// Builds an editor highlighter for a language name. Return `None` for plain text.
+pub type InputHighlighterFactory = Rc<dyn Fn(&str) -> Option<Box<dyn InputHighlighter>>>;
+/// Shared style lookup for [`InputEditorStyle::highlight_styles`].
+pub type SharedHighlightStyleResolver = Arc<dyn HighlightStyleResolver>;
 pub(crate) type FoldIconRenderer = Rc<dyn Fn(usize, bool) -> AnyElement>;
 
 /// Where in the syntax tree an offset sits, for editing decisions.

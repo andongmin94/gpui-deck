@@ -21,4 +21,4 @@ pub use self::display_map::WrappingIndent;
 pub(crate) use self::text_wrapper::LineLayout;
 
 // Re-export FoldRange and extract_fold_ranges
-pub(crate) use folding::FoldRange;
+pub use folding::FoldRange;

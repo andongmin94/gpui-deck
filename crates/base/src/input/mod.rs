@@ -1,4 +1,4 @@
-// Modified for GPUI Deck: expose Input while retaining its shared editing engine.
+// Modified for GPUI Deck: expose editing states and application-owned highlighting.
 //! Text input: the shared editing engine and the three states built on it.
 //!
 //! Nothing here should be `pub` unless it is reachable from outside the crate.
@@ -98,15 +98,15 @@ pub(crate) use decorations::{GutterDecorationCollection, OverviewRulerDecoration
 #[cfg(test)]
 pub(crate) use diagnostics::Diagnostic;
 pub(crate) use diagnostics::{DiagnosticEntry, DiagnosticSet, DiagnosticSeverity};
-pub use display_map::WrappingIndent;
-pub(crate) use display_map::{DisplayMap, FoldRange};
+pub(crate) use display_map::DisplayMap;
+pub use display_map::{FoldRange, WrappingIndent};
 #[cfg(test)]
 pub(crate) use editor::Editor;
-pub(crate) use editor::EditorState;
-pub use highlighting::InputEditorStyle;
-pub(crate) use highlighting::{
-    DiagnosticColors, HighlightStyleResolver, InputHighlighter, InputHighlighterFactory,
-    SyntaxContext, SyntaxContextProvider,
+pub use editor::EditorState;
+pub(crate) use highlighting::{DiagnosticColors, SyntaxContext, SyntaxContextProvider};
+pub use highlighting::{
+    HighlightStyleResolver, InputEditorStyle, InputHighlighter, InputHighlighterFactory,
+    SharedHighlightStyleResolver,
 };
 pub use indent::TabSize;
 pub use input::{Input, InputState};

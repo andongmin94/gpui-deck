@@ -947,10 +947,10 @@ impl InputBaseState<EditorMode> {
     /// do, but empty ranges are kept. They stay before text inserted at their offset,
     /// and a range that an edit empties becomes a boundary. A mark whose range starts
     /// inside a fold draws a bar on the fold's row, using its
-    /// [folded color](GutterDecoration::with_folded_color), and marks the lines of the
+    /// folded color, and marks the lines of the
     /// range after the fold as usual. Later collections and
     /// items draw over earlier ones. After you recompute the decorations, call
-    /// [`set`](GutterDecorationCollection::set) with the whole collection. Tracking
+    /// `set` with the whole collection. Tracking
     /// keeps marks on their lines between updates.
     pub fn create_gutter_decorations_collection(
         &mut self,
@@ -971,7 +971,7 @@ impl InputBaseState<EditorMode> {
     /// Create a collection of marks on the vertical scrollbar track, Monaco's
     /// overview ruler.
     ///
-    /// Each mark uses its [lane](OverviewRulerLane) at the rows' share of the content
+    /// Each mark uses its lane at the rows' share of the content
     /// height. It is at least 6 px tall. Touching marks with the same color merge.
     /// Marks draw under Base's scrollbar or one supplied with
     /// [`Self::set_scrollbar_renderer`], so they remain visible while the thumb fades.

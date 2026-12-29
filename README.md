@@ -25,8 +25,8 @@ validation. Catalogue coverage alone is not a claim of shadcn/ui-level completen
 From your Rust application, add the library and install the recipe CLI from crates.io.
 
 ```sh
-cargo add gpui-deck@0.0.9
-cargo install gpui-deck-cli --version 0.0.9 --locked
+cargo add gpui-deck@0.0.10
+cargo install gpui-deck-cli --version 0.0.10 --locked
 gpui-deck add button --to src/ui
 ```
 
@@ -39,7 +39,7 @@ Declare `mod ui;` in your app, and use the matching `gpui` and
 Choose Base, Neobrutal or Neumorphism, then adjust the base color, accent, chart
 palette, heading and body fonts, icons and corner radius. Share the URL to reopen
 the same settings. **Get code** gives you a command to create an app that opens
-the same interactive gallery. The library and CLI share release version 0.0.9.
+the same interactive gallery. The library and CLI share release version 0.0.10.
 The [changelog](https://github.com/andongmin94/gpui-deck/blob/main/CHANGELOG.md) lists what changed in each release.
 
 ```sh
@@ -155,14 +155,16 @@ The login manifest includes the same button, input and palette source as the sta
 | **Questionnaire** | Linear question/review/complete flow, validated answers and Back | Editors, prompts, validation, focus and submission |
 
 Shared support includes the window root, popup positioning, input infrastructure,
-and opt-in test observations. Internal editing machinery retained for Input is
-not a separate editor product. Public APIs are still being developed.
+and opt-in test observations. Public APIs are still being developed.
 
 The [component exports](https://github.com/andongmin94/gpui-deck/blob/main/crates/base/src/components.rs) define the public control and support
 surface. The [input module](https://github.com/andongmin94/gpui-deck/blob/main/crates/base/src/input/mod.rs) exports the
 `Input` and `Textarea` controls with their state, search, wrapping and token types.
-The code-editor mode, display mapping, diagnostics and language providers are
-internal to the shared engine and its inherited tests. Native test
+For source editing, render an `Entity<EditorState>` and install an
+`InputHighlighterFactory` with `set_highlighter_factory`. The application owns
+the parser and highlight styles. Call `set_highlighter` to switch languages
+without replacing the text. Display mapping, diagnostics and language providers
+remain internal. Native test
 observations require the `test-support` feature. Presentation recipes remain
 consumer-owned `pub(crate)` source. `Theme` configures input colors, cursor blink
 and scrollbars; application palettes own light/dark appearance.
