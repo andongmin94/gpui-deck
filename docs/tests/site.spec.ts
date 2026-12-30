@@ -1,8 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-test("the root opens the English home page", async ({ page }) => {
+test("the root picks the first supported browser language and respects explicit links", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "languages", { value: ["fr-FR", "ko-KR", "ja-JP"] });
+  });
+  await page.goto("/?from=works#main-content");
+  await expect(page).toHaveURL("/ko?from=works#main-content");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+
+  await page.goto("/ja");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+});
+
+test("the root falls back to English for unsupported browser languages", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "languages", { value: ["de-DE", "fr"] });
+  });
   await page.goto("/");
-  await expect(page).toHaveURL(/\/en\/?$/);
+  await expect(page).toHaveURL("/en");
+});
+
+test("the English home page links to blocks and opens the customized preset", async ({ page }) => {
+  await page.goto("/en");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Build your design system with GPUI.",
   );
