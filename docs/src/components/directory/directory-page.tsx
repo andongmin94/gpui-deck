@@ -94,7 +94,7 @@ export function RegistryDirectory({
                 </ul>
                 <Link
                   href={href}
-                  className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg bg-fd-primary px-4 text-sm font-medium text-fd-primary-foreground hover:opacity-85"
+                  className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg deck-action px-4 text-sm font-medium"
                 >
                   {t.open}
                   <ArrowRight aria-hidden className="size-4" />

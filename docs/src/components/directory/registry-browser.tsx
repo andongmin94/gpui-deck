@@ -101,7 +101,7 @@ export function RegistryBrowser({ lang, collection }: { lang: string; collection
                             <a
                               href={`#${slug}`}
                               aria-current={current.slug === slug ? "true" : undefined}
-                              className="block rounded px-2 py-1.5 text-sm hover:bg-fd-secondary aria-[current]:bg-fd-secondary aria-[current]:font-semibold"
+                              className="block rounded px-2 py-1.5 text-sm hover:bg-fd-secondary aria-[current]:bg-fd-primary/10 aria-[current]:font-semibold aria-[current]:text-fd-primary"
                             >
                               {itemTitle(slug, lang)}
                             </a>

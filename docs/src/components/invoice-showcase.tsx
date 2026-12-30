@@ -66,7 +66,7 @@ export function InvoiceShowcase({ labels, children }: { labels: Labels; children
             type="button"
             aria-controls="invoice-preview"
             onClick={toggleDemo}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-fd-primary px-3 text-sm font-medium text-fd-primary-foreground hover:opacity-85"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full deck-action px-3 text-sm font-medium"
           >
             {live ? (
               <RotateCcw className="size-3.5" aria-hidden />

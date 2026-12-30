@@ -20,7 +20,7 @@ export function ChartsBrowser({ lang, examples }: { lang: string; examples: Char
             key={type}
             href={`/${lang}/charts${type === "all" ? "" : `?type=${type}`}`}
             aria-current={selected === type ? "page" : undefined}
-            className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-fd-muted-foreground hover:bg-fd-secondary aria-[current]:bg-fd-secondary aria-[current]:text-fd-foreground"
+            className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-fd-muted-foreground hover:bg-fd-secondary aria-[current]:bg-fd-primary/10 aria-[current]:text-fd-primary"
           >
             {t.types[type]}
           </Link>

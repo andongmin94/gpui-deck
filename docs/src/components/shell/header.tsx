@@ -20,6 +20,7 @@ function GitHubIcon() {
   );
 }
 
+const logo = <img src="/deck.svg" alt="" width={28} height={28} className="shrink-0" />;
 const iconButton =
   "inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-fd-accent";
 const github = `https://github.com/${GIT.user}/${GIT.repo}`;
@@ -47,10 +48,11 @@ function SectionLinks({
       onClick={onNavigate}
       className={
         onNavigate
-          ? "flex min-h-12 items-center rounded-md text-2xl font-medium tracking-tight hover:underline aria-[current]:underline underline-offset-4"
-          : "inline-flex h-8 items-center whitespace-nowrap rounded-lg px-2 text-sm font-medium hover:bg-fd-accent focus-visible:outline-offset-2 aria-[current]:font-semibold xl:px-2.5"
+          ? "flex min-h-12 items-center rounded-md text-2xl font-medium tracking-tight hover:underline aria-[current]:text-fd-primary aria-[current]:underline underline-offset-4"
+          : "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-1.5 text-[0.8125rem] font-medium hover:bg-fd-accent focus-visible:outline-offset-2 aria-[current]:font-semibold aria-[current]:text-fd-primary xl:px-2.5 xl:text-sm"
       }
     >
+      {!onNavigate && link === links[0] && logo}
       {link.label}
     </Link>
   ));
@@ -179,14 +181,14 @@ export function SiteHeader({ lang, tree }: { lang: string; tree?: PageTree.Root 
       aria-label={SITE_NAME}
       className="sticky top-0 z-40 w-full bg-fd-background/95 backdrop-blur"
     >
-      <div className="mx-auto flex h-14 w-full max-w-[100rem] items-center gap-1 px-2 min-[360px]:gap-2 min-[360px]:px-3 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-[100rem] items-center gap-1 px-2 min-[380px]:gap-2 min-[380px]:px-3 sm:px-6 lg:px-3 xl:px-6">
         <MobileNavigation key={current} lang={lang} links={links} current={current} tree={tree} />
         <Link
           href={`/${lang}`}
           className="inline-flex shrink-0 items-center gap-2 text-base font-semibold tracking-tight lg:hidden"
         >
-          <img src="/deck.svg" alt="" width={23} height={23} className="hidden min-[360px]:block" />
-          {SITE_NAME}
+          {logo}
+          <span className="sr-only min-[360px]:not-sr-only">{SITE_NAME}</span>
         </Link>
         <nav aria-label={t.navigation} className="hidden items-center lg:flex">
           <SectionLinks links={links} current={current} />
@@ -196,7 +198,7 @@ export function SiteHeader({ lang, tree }: { lang: string; tree?: PageTree.Root 
             type="button"
             aria-label={t.search}
             onClick={() => setOpenSearch(true)}
-            className="inline-flex h-9 min-w-0 items-center justify-center gap-2 rounded-lg px-2.5 hover:bg-fd-accent xl:h-8 xl:w-64 xl:justify-between xl:bg-fd-secondary xl:text-sm"
+            className="inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-lg px-2.5 hover:bg-fd-accent xl:h-8 xl:w-64 xl:justify-between xl:bg-fd-secondary xl:text-sm"
           >
             <Search aria-hidden className="size-4 xl:hidden" />
             <span className="hidden truncate xl:block">{t.search}</span>
@@ -218,7 +220,7 @@ export function SiteHeader({ lang, tree }: { lang: string; tree?: PageTree.Root 
           </div>
           <Link
             href={`/${lang}/create`}
-            className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-fd-primary px-3 text-xs font-medium text-fd-primary-foreground hover:opacity-85"
+            className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg deck-action px-3 text-xs font-medium"
           >
             <Plus aria-hidden className="size-3.5" />
             {t.newPreset}

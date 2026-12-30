@@ -12,10 +12,41 @@
 /* shadcn/ui neutral backgrounds, matching the GPUI preview theme */
 :root {
   --color-fd-background: #ffffff;
+  --deck-rose: #d62250;
 }
 
 .dark {
   --color-fd-background: #0a0a0a;
+  --deck-rose: #ff8199;
+}
+
+/* Keep previews neutral and respect any accent explicitly selected by the visitor. */
+:root:not([data-accent]) .deck-action {
+  --color-fd-primary: var(--deck-rose);
+}
+
+:root:not([data-accent]) nav a[aria-current] {
+  --color-fd-primary: #c91f49;
+}
+
+:root.dark:not([data-accent]) nav a[aria-current] {
+  --color-fd-primary: var(--deck-rose);
+}
+
+.deck-action {
+  @apply bg-fd-primary text-fd-primary-foreground transition-colors;
+}
+
+.deck-action:hover {
+  background-color: color-mix(in srgb, var(--color-fd-primary), var(--color-fd-foreground) 12%);
+}
+
+@media (forced-colors: none) {
+  .deck-wordmark {
+    background-image: linear-gradient(110deg, #f65072, var(--deck-rose));
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 [data-swatch="neutral"] {

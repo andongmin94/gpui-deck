@@ -70,7 +70,7 @@ export function HomePreset({ lang, title }: { lang: string; title: string }) {
         </fieldset>
         <Link
           href={`/${lang}/create?preset=${encodePreset(preset)}`}
-          className="mt-5 flex min-h-9 items-center justify-center gap-2 rounded-full bg-fd-primary px-4 text-sm font-medium text-fd-primary-foreground hover:opacity-85"
+          className="mt-5 flex min-h-9 items-center justify-center gap-2 rounded-full deck-action px-4 text-sm font-medium"
         >
           {t.open}
           <ArrowRight aria-hidden className="size-3.5" />

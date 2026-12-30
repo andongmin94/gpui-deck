@@ -74,7 +74,7 @@ export function BlockInstall({
           <a
             href={`/downloads/${block.name}.zip`}
             download
-            className="inline-flex min-h-9 items-center gap-2 rounded-md bg-fd-primary px-3 text-sm font-medium text-fd-primary-foreground hover:opacity-85"
+            className="inline-flex min-h-9 items-center gap-2 rounded-md deck-action px-3 text-sm font-medium"
           >
             <Download className="size-4" aria-hidden />
             {blockCopy(lang).download}

@@ -115,6 +115,7 @@ function BlockTile({ entry, lang }: { entry: HomeBlock; lang: string }) {
 
 export function Home({ lang, entries }: { lang: string; entries: HomeBlock[] }) {
   const t = copy[lang as keyof typeof copy] ?? copy.en;
+  const [before, after] = t.title.split("GPUI");
   return (
     <div className="flex min-h-svh flex-col">
       <SiteHeader lang={lang} />
@@ -128,7 +129,9 @@ export function Home({ lang, entries }: { lang: string; entries: HomeBlock[] }) 
             <ArrowRight aria-hidden className="size-3" />
           </Link>
           <h1 className="max-w-full text-[2rem] leading-[1.08] font-semibold tracking-[-0.048em] text-balance sm:text-5xl [html:lang(ko)_&]:break-keep">
-            {t.title}
+            {before}
+            <span className="deck-wordmark">GPUI</span>
+            {after}
           </h1>
           <p className="mt-3 max-w-[40rem] text-base leading-6 text-pretty sm:mt-4 sm:text-lg sm:leading-7 [html:lang(ko)_&]:break-keep">
             {t.lead}
@@ -136,7 +139,7 @@ export function Home({ lang, entries }: { lang: string; entries: HomeBlock[] }) 
           <div className="mt-5 flex flex-wrap justify-center gap-2 sm:mt-6">
             <Link
               href={`/${lang}/docs`}
-              className="inline-flex min-h-9 items-center rounded-full bg-fd-primary px-4 text-sm font-medium text-fd-primary-foreground transition-opacity hover:opacity-85"
+              className="inline-flex min-h-9 items-center rounded-full deck-action px-4 text-sm font-medium"
             >
               {t.start}
             </Link>

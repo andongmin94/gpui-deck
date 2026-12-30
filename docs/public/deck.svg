@@ -1,7 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#171717"/>
-  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-    <path d="m6 13 10-6 10 6-10 6z"/>
-    <path d="m6 19 10 6 10-6"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FF728B"/>
+      <stop offset="1" stop-color="#F95976"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="300" rx="75" fill="url(#tile)"/>
+  <rect x="5" y="5" width="290" height="290" rx="70" fill="none" stroke="url(#rim)" stroke-width="10"/>
+  <path fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"
+    d="M 70 160 C 83 124 94 115 116 109 C 142 102 174 90 195 72 C 201 67 205 71 202 78 L 186 110 Q 180 123 158 128 C 128 137 101 147 76 165 Q 66 172 70 160 Z
+       M 230 140 C 217 176 206 185 184 191 C 158 198 126 210 105 228 C 99 233 95 229 98 222 L 114 190 Q 120 177 142 172 C 172 163 199 153 224 135 Q 234 128 230 140 Z"/>
 </svg>

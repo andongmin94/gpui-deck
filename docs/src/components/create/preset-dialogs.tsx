@@ -14,7 +14,7 @@ import styleSource from "../../../../crates/cli/presets/create/style.rs?url&no-i
 import gallerySource from "../../../../crates/cli/templates/gallery.rs?url&no-inline";
 
 const primary =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-fd-primary px-4 text-sm font-semibold text-fd-primary-foreground hover:opacity-85 disabled:opacity-60";
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg deck-action px-4 text-sm font-semibold disabled:opacity-60";
 const pre = "overflow-x-auto rounded-lg border bg-fd-secondary p-3 font-mono text-xs leading-6";
 
 function Modal({ title, close, children }: { title: string; close: string; children: ReactNode }) {
