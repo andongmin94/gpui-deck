@@ -43,7 +43,7 @@
 
 @media (forced-colors: none) {
   .deck-wordmark {
-    background-image: linear-gradient(110deg, #f65072, var(--deck-rose));
+    background-image: linear-gradient(110deg, #ff7389, #f32967);
     background-clip: text;
     color: transparent;
   }
