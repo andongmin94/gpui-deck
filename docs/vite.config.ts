@@ -9,6 +9,12 @@ export default defineConfig({
     fumadocsMdx(),
     tailwindcss(),
   ],
+  // Keep TranslationProvider on the same React instance as the dev SSR renderer.
+  ssr: { noExternal: ["@fuma-translate/react"] },
+  // Process both sides of the Base UI alias so RSC sees the MDX client boundaries.
+  environments: {
+    rsc: { resolve: { noExternal: ["fumadocs-ui", "@fumadocs/ui"] } },
+  },
   resolve: {
     tsconfigPaths: true,
   },
